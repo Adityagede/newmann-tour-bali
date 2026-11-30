@@ -4,6 +4,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\CustomTripRequestController;
 use App\Http\Controllers\Admin\AdminAuthController;
+use App\Http\Controllers\Admin\AdminHomepagePromotionController;
 use App\Http\Controllers\Admin\AdminCustomTripRequestController;
 use App\Http\Controllers\Admin\AdminRatingController;
 use App\Http\Controllers\Admin\AdminTourPackageController;
@@ -246,6 +247,8 @@ Route::post(
             
 
         Route::get('/', [AdminTourBookingRequestController::class, 'dashboard'])->name('dashboard');
+        Route::get('/homepage-promotion', [AdminHomepagePromotionController::class, 'edit'])->name('homepage-promotion.edit');
+        Route::patch('/homepage-promotion', [AdminHomepagePromotionController::class, 'update'])->name('homepage-promotion.update');
 
         /*
         |------------------------------------------------------------------

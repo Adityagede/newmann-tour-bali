@@ -40,6 +40,11 @@
             ],
 
             [
+                'label' => 'Homepage Promotion',
+                'route' => 'admin.homepage-promotion.edit',
+                'active' => 'admin.homepage-promotion.*',
+            ],
+            [
                 'label' => 'Gallery',
                 'route' => 'admin.gallery.index',
                 'active' => 'admin.gallery.*',

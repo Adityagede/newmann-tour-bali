@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\Models\TourOptionDiscount;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Throwable;
@@ -36,7 +37,7 @@ final class TourCardPromotion
             $option = $tour
                 ->options()
                 ->where('status', 'active')
-                ->orderByDesc('is_default')
+                ->reorder('is_default', 'desc')
                 ->orderBy('sort_order')
                 ->orderBy('id')
                 ->first();
@@ -448,6 +449,10 @@ final class TourCardPromotion
         mixed $discount,
         string $participantType
     ): bool {
+        if ($discount instanceof TourOptionDiscount) {
+            return $discount->appliesToParticipant($participantType);
+        }
+
         $appliesToAll = data_get(
             $discount,
             'applies_to_all'

@@ -4,10 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\GalleryMoment;
 use App\Models\TourPackage;
+use App\Support\HomepagePromotion;
 
 class HomeController extends Controller
 {
-    public function index()
+    public function index(HomepagePromotion $promotion)
     {
         /*
         |--------------------------------------------------------------------------
@@ -94,6 +95,7 @@ class HomeController extends Controller
         return view('pages.home', [
             'popularTours' => $popularTours,
             'guestMoments' => $guestMoments,
+            'homepagePromotion' => $promotion->banner($promotion->settings()),
         ]);
     }
 
