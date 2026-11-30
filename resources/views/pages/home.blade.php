@@ -186,7 +186,7 @@
 </section>
 
 @if ($homepagePromotion)
-    <x-homepage-promotion :banner="$homepagePromotion" />
+    <x-homepage-promotion :offer="$homepagePromotion" />
 @endif
 
 @php

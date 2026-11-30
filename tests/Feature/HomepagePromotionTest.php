@@ -21,28 +21,37 @@ final class HomepagePromotionTest extends TestCase
         Storage::fake('local');
     }
 
-    public function test_default_promotion_uses_the_active_instagram_price_and_localized_booking_link(): void
+    public function test_homepage_selects_the_largest_live_adult_discount_and_localizes_the_link(): void
     {
         [$tour, $option] = $this->makeTour('bali-instagram-highlights', 'Bali Instagram Highlights');
-        $this->discount($option);
+        $this->discount($option, 20);
+        [$ubud, $ubudOption] = $this->makeTour('ubud-special', 'Ubud Special');
+        $this->discount($ubudOption);
+        [, $childOption] = $this->makeTour('child-special', 'Child Special');
+        $this->discount($childOption, 50, ['child']);
+        [, $futureOption] = $this->makeTour('future-special', 'Future Special');
+        $this->discount($futureOption, 60);
+        $futureOption->discounts()->update(['starts_at' => now()->addDay()]);
 
         $this->get('/')
             ->assertOk()
-            ->assertSee('<dialog data-homepage-promotion', false)
-            ->assertSeeText('Save IDR 75.000');
+            ->assertSee('data-homepage-promotion hidden', false)
+            ->assertSeeText('20% off');
 
         $this->get('/id')
             ->assertOk()
-            ->assertSeeText('Hemat IDR 75.000')
-            ->assertSeeText('IDR 675.000')
+            ->assertSeeText('Diskon 20%')
             ->assertSeeText('Cek tanggal promo')
             ->assertSee('aria-label="Tutup promo"', false)
             ->assertSee('/id/tours/bali-instagram-highlights#tour-booking-panel-'.$tour->id);
 
         $this->get('/id/tours')->assertOk()->assertDontSee('data-homepage-promotion', false);
+
+        $option->discounts()->update(['ends_at' => now()->subMinute()]);
+        $this->get('/')->assertOk()->assertSee('/tours/ubud-special#tour-booking-panel-'.$ubud->id);
     }
 
-    public function test_admin_can_manage_the_popup_and_live_prices_follow_discount_edits(): void
+    public function test_admin_can_manage_display_and_live_prices_follow_discount_edits(): void
     {
         [$tour, $option] = $this->makeTour('ubud-special', 'Ubud Special');
         $this->discount($option);
@@ -53,46 +62,61 @@ final class HomepagePromotionTest extends TestCase
             ->assertSeeText('Homepage Promotion')
             ->assertSeeText('Ubud Special');
 
-        $this->patch('/admin/homepage-promotion', ['enabled' => '1', 'tour_package_id' => $tour->id])
+        $this->patch('/admin/homepage-promotion', ['enabled' => '1'])
             ->assertSessionHasNoErrors()
             ->assertRedirect('/admin/homepage-promotion');
 
         $this->get('/admin/homepage-promotion')->assertOk()
-            ->assertSeeText('Saved pop-up preview')
-            ->assertSeeText('Save IDR 75.000')
-            ->assertDontSee('<dialog data-homepage-promotion', false);
+            ->assertSeeText('Current offer preview')
+            ->assertSeeText('10% off')
+            ->assertDontSee('data-homepage-promotion', false);
 
         $this->get('/')->assertOk()->assertSee('/tours/ubud-special#tour-booking-panel-'.$tour->id);
 
         $option->discounts()->update(['discount_value' => 20]);
-        $this->get('/')->assertOk()->assertSeeText('Save IDR 150.000')->assertSeeText('IDR 600.000');
+        $this->get('/')->assertOk()->assertSeeText('20% off');
 
         $option->discounts()->update(['ends_at' => now()->subMinute()]);
         $this->get('/')->assertOk()->assertDontSee('data-homepage-promotion', false);
 
         $option->discounts()->update(['ends_at' => null]);
-        $this->patch('/admin/homepage-promotion', ['enabled' => '0', 'tour_package_id' => $tour->id])
+        $this->patch('/admin/homepage-promotion', ['enabled' => '0'])
             ->assertSessionHasNoErrors()
             ->assertRedirect('/admin/homepage-promotion');
 
         $this->get('/')->assertOk()->assertDontSee('data-homepage-promotion', false);
     }
 
-    public function test_admin_authentication_and_package_validation_are_required_and_child_only_offers_are_hidden(): void
+    public function test_fixed_and_percentage_discounts_are_compared_using_adult_savings_rate(): void
+    {
+        [$tour, $option] = $this->makeTour('ubud-special', 'Ubud Special');
+        $this->discount($option, 20);
+        [$fixedTour, $fixedOption] = $this->makeTour('fixed-special', 'Fixed Special');
+        $this->discount($fixedOption);
+        $fixedOption->prices()->update(['base_price' => 1000000]);
+        $fixedOption->discounts()->update(['discount_type' => 'fixed', 'discount_value' => 180000]);
+
+        $this->get('/')->assertOk()->assertSee('/tours/ubud-special#tour-booking-panel-'.$tour->id);
+
+        $fixedOption->discounts()->update(['discount_value' => 200000]);
+        $this->get('/')->assertOk()->assertSee('/tours/fixed-special#tour-booking-panel-'.$fixedTour->id);
+    }
+
+    public function test_admin_authentication_and_toggle_validation_are_required(): void
     {
         [$tour, $option] = $this->makeTour('bali-instagram-highlights', 'Bali Instagram Highlights');
-        $this->discount($option, ['child']);
+        $this->discount($option);
+        $tour->update(['status' => 'draft']);
 
         $this->get('/')->assertOk()->assertDontSee('data-homepage-promotion', false);
         $this->get('/admin/homepage-promotion')->assertRedirect('/admin/login');
-        $this->patch('/admin/homepage-promotion', ['enabled' => '1', 'tour_package_id' => $tour->id])
+        $this->patch('/admin/homepage-promotion', ['enabled' => '1'])
             ->assertRedirect('/admin/login');
 
-        $tour->update(['status' => 'draft']);
         $this->withSession(['admin_logged_in' => true])
             ->from('/admin/homepage-promotion')
-            ->patch('/admin/homepage-promotion', ['enabled' => '1', 'tour_package_id' => $tour->id])
-            ->assertSessionHasErrors('tour_package_id');
+            ->patch('/admin/homepage-promotion', ['enabled' => 'invalid'])
+            ->assertSessionHasErrors('enabled');
 
         Storage::disk('local')->assertMissing('homepage-promotion.json');
     }
@@ -115,10 +139,10 @@ final class HomepagePromotionTest extends TestCase
         return [$tour, $option];
     }
 
-    private function discount(TourOption $option, ?array $participantTypes = null): void
+    private function discount(TourOption $option, int $percent = 10, ?array $participantTypes = null): void
     {
         $option->discounts()->create([
-            'label' => 'Test offer', 'discount_type' => 'percentage', 'discount_value' => 10,
+            'label' => 'Test offer', 'discount_type' => 'percentage', 'discount_value' => $percent,
             'participant_types' => $participantTypes, 'is_active' => true, 'priority' => 10,
         ]);
     }

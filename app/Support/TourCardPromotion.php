@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Support;
 
 use App\Models\TourOptionDiscount;
+use App\Models\TourPackage;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Throwable;
@@ -34,13 +36,17 @@ final class TourCardPromotion
         }
 
         try {
-            $option = $tour
-                ->options()
-                ->where('status', 'active')
-                ->reorder('is_default', 'desc')
-                ->orderBy('sort_order')
-                ->orderBy('id')
-                ->first();
+            if ($tour instanceof TourPackage && $tour->relationLoaded('activeOptions')) {
+                $options = $tour->activeOptions;
+                $option = $options->firstWhere('is_default', true) ?? $options->first();
+            } else {
+                $option = $tour->options()
+                    ->where('status', 'active')
+                    ->reorder('is_default', 'desc')
+                    ->orderBy('sort_order')
+                    ->orderBy('id')
+                    ->first();
+            }
         } catch (Throwable) {
             return $empty;
         }
@@ -348,6 +354,10 @@ final class TourCardPromotion
         }
 
         foreach ($relationNames as $relationName) {
+            if ($model instanceof Model && $model->relationLoaded($relationName)) {
+                return $model->getRelation($relationName);
+            }
+
             if (! method_exists($model, $relationName)) {
                 continue;
             }

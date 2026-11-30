@@ -1,6 +1,6 @@
-const promotion = document.querySelector('dialog[data-homepage-promotion]');
+const promotion = document.querySelector('[data-homepage-promotion]');
 
-if (promotion && typeof promotion.showModal === 'function' && !window.location.hash) {
+if (promotion && !window.location.hash) {
     const sessionKey = 'newman.homepage-promotion.seen';
 
     const showPromotion = () => {
@@ -12,11 +12,11 @@ if (promotion && typeof promotion.showModal === 'function' && !window.location.h
             return;
         }
 
-        promotion.showModal();
+        promotion.hidden = false;
     };
 
-    promotion.addEventListener('click', (event) => {
-        if (event.target === promotion) promotion.close();
+    promotion.querySelector('[data-promotion-close]').addEventListener('click', () => {
+        promotion.hidden = true;
     });
 
     window.setTimeout(() => {

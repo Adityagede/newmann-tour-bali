@@ -5,61 +5,68 @@ declare(strict_types=1);
 namespace App\Support;
 
 use App\Models\TourPackage;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 
 final class HomepagePromotion
 {
-    public function settings(): array
+    public function enabled(): bool
     {
         $path = $this->path();
 
         if (! File::exists($path)) {
-            return [
-                'enabled' => true,
-                'tour_package_id' => TourPackage::query()
-                    ->where('slug', 'bali-instagram-highlights')
-                    ->value('id'),
-            ];
+            return true;
         }
 
         $stored = json_decode(File::get($path), true);
-        $tourPackageId = $stored['tour_package_id'] ?? null;
-
-        return [
-            'enabled' => ($stored['enabled'] ?? false) === true,
-            'tour_package_id' => is_int($tourPackageId) ? $tourPackageId : null,
-        ];
+        return ($stored['enabled'] ?? false) === true;
     }
 
-    public function save(bool $enabled, ?int $tourPackageId): void
+    public function save(bool $enabled): void
     {
         $path = $this->path();
         File::ensureDirectoryExists(dirname($path));
-        File::replace($path, json_encode([
-            'enabled' => $enabled,
-            'tour_package_id' => $tourPackageId,
-        ], JSON_THROW_ON_ERROR), 0600);
+        File::replace($path, json_encode(['enabled' => $enabled], JSON_THROW_ON_ERROR), 0600);
     }
 
-    public function banner(array $settings): ?array
+    public function offer(): ?array
     {
-        if (! $settings['enabled'] || ! $settings['tour_package_id']) {
-            return null;
-        }
-
-        $tour = TourPackage::query()
+        $tours = TourPackage::query()
             ->where('status', 'active')
-            ->with('defaultActiveOption.prices')
-            ->find($settings['tour_package_id']);
+            ->whereHas('activeOptions.discounts', fn (Builder $query) => $query->currentlyValid())
+            ->with(['activeOptions.prices', 'activeOptions.discounts'])
+            ->orderBy('id')
+            ->get(['id', 'slug', 'title', 'adult_price', 'child_price']);
 
-        if ($tour === null) {
-            return null;
+        $offer = null;
+        $bestRank = null;
+
+        foreach ($tours as $tour) {
+            $promotion = TourCardPromotion::make($tour);
+            if (! $promotion['active']) {
+                continue;
+            }
+
+            $rate = 100 * $promotion['saving_adult'] / $promotion['base_adult_price'];
+            $rank = [$rate, $promotion['saving_adult']];
+            if ($bestRank !== null && $rank <= $bestRank) {
+                continue;
+            }
+
+            $bestRank = $rank;
+            $offer = [
+                'id' => $tour->id,
+                'slug' => $tour->slug,
+                'title' => $tour->title,
+                'percent' => $promotion['discount_type'] === 'percentage'
+                    ? $promotion['discount_value']
+                    : (int) floor($rate),
+                'saving' => $promotion['saving_adult_text'],
+            ];
         }
 
-        $card = TourViewData::make($tour);
-
-        return $card['promotion']['active'] ? $card : null;
+        return $offer;
     }
 
     private function path(): string

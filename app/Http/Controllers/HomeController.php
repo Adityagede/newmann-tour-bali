@@ -95,7 +95,7 @@ class HomeController extends Controller
         return view('pages.home', [
             'popularTours' => $popularTours,
             'guestMoments' => $guestMoments,
-            'homepagePromotion' => $promotion->banner($promotion->settings()),
+            'homepagePromotion' => $promotion->enabled() ? $promotion->offer() : null,
         ]);
     }
 
