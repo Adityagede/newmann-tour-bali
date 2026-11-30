@@ -186,9 +186,7 @@
 </section>
 
 @if ($homepagePromotion)
-    <div class="mx-auto w-[92%] max-w-7xl py-4 sm:py-5">
-        <x-homepage-promotion :banner="$homepagePromotion" />
-    </div>
+    <x-homepage-promotion :banner="$homepagePromotion" />
 @endif
 
 @php

@@ -139,6 +139,7 @@
                         if (choice === 'granted') loadAnalytics();
                         else stopAnalytics();
                         panel.remove();
+                        window.dispatchEvent(new Event('analytics-consent-dismissed'));
                     });
                 });
                 document.body.appendChild(panel);
@@ -165,6 +166,7 @@
 @empty($analyticsLeadType)
 <template id="analytics-consent-template">
     <section
+        data-analytics-consent-panel
         class="fixed bottom-4 left-4 z-[90] w-[calc(100%-2rem)] max-w-sm rounded-xl border border-newman-navy/15 bg-white p-5 text-newman-navy shadow-xl"
         aria-labelledby="analytics-consent-title"
     >

@@ -19,7 +19,7 @@
                 @endforeach
             </select>
             <p id="homepage-promotion-help" class="mt-2 text-sm text-gray-600">
-                The banner uses the same photo and adult offer as the tour card. Manage the amount and dates under the tour option's Discounts page.
+                The pop-up uses the same photo and adult offer as the tour card. Manage the amount and dates under the tour option's Discounts page.
             </p>
             @error('tour_package_id')
                 <p class="mt-2 text-sm text-red-700">{{ $message }}</p>
@@ -30,7 +30,7 @@
         <label class="flex items-center gap-3 text-sm font-semibold">
             <input type="checkbox" name="enabled" value="1" @checked(old('enabled', $settings['enabled']))
                 class="h-4 w-4 accent-newman-navy">
-            Show on the homepage while the offer is active
+            Show once per browsing session on the homepage while the offer is active
         </label>
         @error('enabled')
             <p class="text-sm text-red-700">{{ $message }}</p>
@@ -42,13 +42,13 @@
     </form>
 
     <div class="mt-6 space-y-3">
-        <h2 class="text-xl font-semibold">Saved banner</h2>
+        <h2 class="text-xl font-semibold">Saved pop-up preview</h2>
         @if ($banner)
-            <x-homepage-promotion :banner="$banner" />
+            <x-homepage-promotion :banner="$banner" :preview="true" />
         @elseif ($settings['enabled'] && $settings['tour_package_id'])
             <p class="text-sm text-gray-700">Hidden until the selected published package has an active adult offer on its tour card.</p>
         @else
-            <p class="text-sm text-gray-700">The banner is currently hidden on the homepage.</p>
+            <p class="text-sm text-gray-700">The pop-up is currently hidden on the homepage.</p>
         @endif
     </div>
 @endsection

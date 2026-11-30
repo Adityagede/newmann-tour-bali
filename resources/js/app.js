@@ -1,4 +1,5 @@
 import Alpine from 'alpinejs';
+import './homepage-promotion.js';
 
 import AOS from 'aos';
 import 'aos/dist/aos.css';

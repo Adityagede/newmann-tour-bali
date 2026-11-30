@@ -28,7 +28,7 @@ final class HomepagePromotionTest extends TestCase
 
         $this->get('/')
             ->assertOk()
-            ->assertSee('data-homepage-promotion', false)
+            ->assertSee('<dialog data-homepage-promotion', false)
             ->assertSeeText('Save IDR 75.000');
 
         $this->get('/id')
@@ -36,12 +36,13 @@ final class HomepagePromotionTest extends TestCase
             ->assertSeeText('Hemat IDR 75.000')
             ->assertSeeText('IDR 675.000')
             ->assertSeeText('Cek tanggal promo')
+            ->assertSee('aria-label="Tutup promo"', false)
             ->assertSee('/id/tours/bali-instagram-highlights#tour-booking-panel-'.$tour->id);
 
         $this->get('/id/tours')->assertOk()->assertDontSee('data-homepage-promotion', false);
     }
 
-    public function test_admin_can_select_and_disable_banner_and_live_prices_follow_discount_edits(): void
+    public function test_admin_can_manage_the_popup_and_live_prices_follow_discount_edits(): void
     {
         [$tour, $option] = $this->makeTour('ubud-special', 'Ubud Special');
         $this->discount($option);
@@ -55,6 +56,11 @@ final class HomepagePromotionTest extends TestCase
         $this->patch('/admin/homepage-promotion', ['enabled' => '1', 'tour_package_id' => $tour->id])
             ->assertSessionHasNoErrors()
             ->assertRedirect('/admin/homepage-promotion');
+
+        $this->get('/admin/homepage-promotion')->assertOk()
+            ->assertSeeText('Saved pop-up preview')
+            ->assertSeeText('Save IDR 75.000')
+            ->assertDontSee('<dialog data-homepage-promotion', false);
 
         $this->get('/')->assertOk()->assertSee('/tours/ubud-special#tour-booking-panel-'.$tour->id);
 
