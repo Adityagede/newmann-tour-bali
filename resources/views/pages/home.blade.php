@@ -376,9 +376,7 @@
 
         <div class="tour-experiences-grid mt-12 grid items-stretch gap-7 md:grid-cols-2 xl:grid-cols-3">
             @foreach ($popularTours as $tour)
-                <div class="tour-experiences-item h-full">
-                    <x-tour-card :tour="$tour"/>
-                </div>
+                <x-tour-card :tour="$tour"/>
             @endforeach
         </div>
     </div>

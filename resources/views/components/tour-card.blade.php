@@ -16,18 +16,13 @@
         ? $card['cancellation_text']
         : $card['confirmation_text'];
 
-    /*
-    |--------------------------------------------------------------------------
-    | Active card promotion
-    |--------------------------------------------------------------------------
-    */
-
-    $promotion = \App\Support\TourCardPromotion::make(
-        $tour
-    );
-
-    $promotionalChildPrice = $promotion['child_price_text']
-        ?: $card['child_price_text'];
+    $promotion = $card['promotion'];
+    $priceText = $promotion['active'] ? $promotion['adult_price_text'] : $card['price_text'];
+    $priceSuffix = $promotion['active'] ? 'per person' : $card['price_suffix'];
+    $childPriceText = $promotion['child_price_text'] ?: $card['child_price_text'];
+    $priceNote = $promotion['active']
+        ? 'Price confirmed after selecting date and participants.'
+        : $card['price_note'];
 @endphp
 
 <article
@@ -35,7 +30,7 @@
         x-show="activeCategory === 'all' || activeCategory === '{{ $card['category_key'] }}'"
         x-transition.opacity.duration.250ms
     @endif
-    class="tour-card group flex h-full min-h-[700px] flex-col overflow-hidden rounded-[20px] border border-newman-navy/10 bg-white shadow-[0_14px_40px_rgba(8,36,58,0.08)] transition duration-300 hover:-translate-y-1 hover:border-newman-gold/50 hover:shadow-[0_20px_50px_rgba(8,36,58,0.12)]"
+    class="tour-card group flex min-w-0 flex-col overflow-hidden rounded-[20px] border border-newman-navy/10 bg-white shadow-[0_14px_40px_rgba(8,36,58,0.08)] transition duration-300 hover:-translate-y-1 hover:border-newman-gold/50 hover:shadow-[0_20px_50px_rgba(8,36,58,0.12)]"
 >
     {{-- Tour Image --}}
     <a
@@ -94,18 +89,20 @@
 
     {{-- Tour Content --}}
     <div class="tour-experience-body flex flex-1 flex-col p-6">
-        <p class="tour-experience-type text-[11px] font-semibold uppercase tracking-[0.14em] text-newman-gold">
-            {{ \App\Http\Middleware\SetLocale::text($card['trip_type']) }}
-        </p>
+        <div>
+            <p class="tour-experience-type text-[11px] font-semibold uppercase tracking-[0.14em] text-newman-gold">
+                {{ \App\Http\Middleware\SetLocale::text($card['trip_type']) }}
+            </p>
 
-        <h3 class="tour-experience-title mt-3 min-h-[66px] text-[22px] font-semibold leading-[1.42] tracking-[-0.025em] text-newman-navy">
-            <a
-                href="{{ $detailUrl }}"
-                class="transition hover:text-newman-blue"
-            >
-                {{ \App\Http\Middleware\SetLocale::text($card['title']) }}
-            </a>
-        </h3>
+            <h3 class="tour-experience-title mt-3 min-h-[66px] text-[22px] font-semibold leading-[1.42] tracking-[-0.025em] text-newman-navy">
+                <a
+                    href="{{ $detailUrl }}"
+                    class="transition hover:text-newman-blue"
+                >
+                    {{ \App\Http\Middleware\SetLocale::text($card['title']) }}
+                </a>
+            </h3>
+        </div>
 
         {{-- Verified ratings only; hosted guest totals remain on detail pages. --}}
         <div class="tour-experience-rating mt-3 flex min-h-6 flex-wrap items-center gap-2 text-sm">
@@ -208,76 +205,57 @@
         </div>
 
         {{-- Price --}}
-        <div class="tour-experience-price mt-auto border-t border-newman-navy/10 pt-6">
-            @if ($promotion['active'])
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-newman-gold">
-                        {{ __('Limited offer') }}
-                    </p>
-
-                    @if ($promotion['saving_adult_text'])
-                        <p class="text-[10px] font-semibold uppercase tracking-[0.1em] text-newman-blue">
-                            {{ __('Save') }} {{ $promotion['saving_adult_text'] }}
+        <div class="tour-experience-price flex flex-1 flex-col gap-5 border-t border-newman-navy/10 pt-6">
+            <div class="tour-experience-price-summary">
+                @if ($promotion['active'])
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-newman-gold">
+                            {{ __('Limited offer') }}
                         </p>
-                    @endif
-                </div>
+                        @if ($promotion['saving_adult_text'])
+                            <p class="text-[10px] font-semibold uppercase tracking-[0.1em] text-newman-blue">
+                                {{ __('Save') }} {{ $promotion['saving_adult_text'] }}
+                            </p>
+                        @endif
+                    </div>
 
-                <p class="mt-2 text-sm leading-none text-gray-400 line-through">
-                    {{ $promotion['base_adult_price_text'] }}
-                </p>
-
-                <div class="mt-2 flex flex-wrap items-end gap-x-2 gap-y-1">
-                    <p class="text-[24px] font-bold leading-none tracking-[-0.03em] text-newman-navy">
-                        {{ $promotion['adult_price_text'] }}
+                    <p class="mt-2 text-sm leading-none text-gray-400 line-through">
+                        {{ $promotion['base_adult_price_text'] }}
                     </p>
-
-                    <p class="pb-0.5 text-xs text-gray-500">
-                        {{ __('per person') }}
-                    </p>
-                </div>
-
-                @if ($promotionalChildPrice)
-                    <p class="mt-2 text-xs text-gray-500">
-                        {{ __('Children from') }} {{ $promotionalChildPrice }}
+                @else
+                    <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-gray-400">
+                        {{ \App\Http\Middleware\SetLocale::text($card['price_label']) }}
                     </p>
                 @endif
 
-                <p class="mt-2 text-xs leading-5 text-gray-400">
-                    {{ __('Price confirmed after selecting date and participants.') }}
-                </p>
-            @else
-                <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-gray-400">
-                    {{ \App\Http\Middleware\SetLocale::text($card['price_label']) }}
-                </p>
-
                 <div class="mt-2 flex flex-wrap items-end gap-x-2 gap-y-1">
                     <p class="text-[24px] font-bold leading-none tracking-[-0.03em] text-newman-navy">
-                        {{ \App\Http\Middleware\SetLocale::text($card['price_text']) }}
+                        {{ \App\Http\Middleware\SetLocale::text($priceText) }}
                     </p>
 
-                    @if ($card['price_suffix'] !== '')
+                    @if ($priceSuffix !== '')
                         <p class="pb-0.5 text-xs text-gray-500">
-                            {{ \App\Http\Middleware\SetLocale::text($card['price_suffix']) }}
+                            {{ \App\Http\Middleware\SetLocale::text($priceSuffix) }}
                         </p>
                     @endif
                 </div>
 
-                @if ($card['child_price_text'])
+                @if ($childPriceText)
                     <p class="mt-2 text-xs text-gray-500">
-                        {{ __('Children from') }} {{ $card['child_price_text'] }}
+                        {{ __('Children from') }} {{ $childPriceText }}
                     </p>
                 @endif
 
-                @if ($card['price_note'] !== '')
+                @if ($priceNote !== '')
                     <p class="mt-2 text-xs leading-5 text-gray-400">
-                        {{ \App\Http\Middleware\SetLocale::text($card['price_note']) }}
+                        {{ \App\Http\Middleware\SetLocale::text($priceNote) }}
                     </p>
                 @endif
-            @endif
+            </div>
 
             <a
                 href="{{ $detailUrl }}"
-                class="tour-experience-cta mt-5 flex min-h-12 w-full items-center justify-center rounded-lg bg-newman-navy px-5 py-3 text-center text-sm font-semibold text-white transition duration-200 hover:bg-newman-blue focus:outline-none focus:ring-2 focus:ring-newman-gold focus:ring-offset-2"
+                class="tour-experience-cta mt-auto flex min-h-12 w-full items-center justify-center rounded-lg bg-newman-navy px-5 py-3 text-center text-sm font-semibold text-white transition duration-200 hover:bg-newman-blue focus:outline-none focus:ring-2 focus:ring-newman-gold focus:ring-offset-2"
             >
                 {{ __('Check availability') }}
             </a>

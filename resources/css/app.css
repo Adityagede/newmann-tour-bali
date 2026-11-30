@@ -634,19 +634,38 @@ html:not(.aos-initialized) [data-aos] {
 }
 
 #tours .tour-experiences-grid {
-    align-items: start;
     margin-top: 0;
 }
 
-#tours .tour-experiences-item {
-    height: auto;
-}
-
 #tours .tour-card {
-    height: auto;
-    min-height: 0;
     border-color: rgba(213, 168, 90, 0.22);
     box-shadow: 0 14px 38px rgba(8, 36, 58, 0.075);
+}
+
+@media (min-width: 768px) {
+    @supports (grid-template-rows: subgrid) {
+        /* Share the photo, heading, rating, details, and price rows across cards. */
+        .tour-experiences-grid > .tour-card,
+        .tour-experiences-grid > .tour-card > .tour-experience-body {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            grid-template-rows: subgrid;
+            row-gap: 0;
+        }
+
+        .tour-experiences-grid > .tour-card {
+            grid-row: span 5;
+        }
+
+        .tour-experiences-grid > .tour-card > .tour-experience-body {
+            grid-row: 2 / span 4;
+        }
+
+        .tour-experiences-grid .tour-experience-title,
+        .tour-experiences-grid .tour-experience-meta {
+            min-height: 0;
+        }
+    }
 }
 
 #tours .tour-experience-body {
@@ -677,12 +696,9 @@ html:not(.aos-initialized) [data-aos] {
 }
 
 #tours .tour-experience-price {
+    gap: 1rem;
     margin-top: 1.25rem;
     padding-top: 1.25rem;
-}
-
-#tours .tour-experience-cta {
-    margin-top: 1rem;
 }
 
 @media (hover: hover) {
@@ -2346,12 +2362,13 @@ html:not(.aos-initialized) [data-aos] {
     }
 
     .public-site #tours .tour-experience-price {
+        gap: 0.95rem;
         margin-top: 0.875rem;
         padding-top: 0.875rem;
     }
 
-    .public-site #tours .tour-experience-price > p:first-child,
-    .public-site #tours .tour-experience-price > div:first-child p {
+    .public-site #tours .tour-experience-price-summary > p:first-child,
+    .public-site #tours .tour-experience-price-summary > div:first-child p {
         font-size: 0.625rem;
     }
 
@@ -2361,7 +2378,6 @@ html:not(.aos-initialized) [data-aos] {
 
     .public-site #tours .tour-experience-cta {
         min-height: 2.875rem;
-        margin-top: 0.95rem;
         padding: 0.7rem 1rem;
         font-size: 0.82rem;
     }
