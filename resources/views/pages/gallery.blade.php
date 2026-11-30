@@ -123,13 +123,7 @@
                 "
                 class="shrink-0 border px-5 py-3 text-[11px] font-bold uppercase tracking-[0.14em] transition duration-300"
             >
-                {{ ucwords(
-                    str_replace(
-                        ['-', '_'],
-                        ' ',
-                        $category
-                    )
-                ) }}
+                {{ \App\Http\Middleware\SetLocale::text(ucwords(str_replace(['-', '_'], ' ', $category))) }}
             </button>
         @endforeach
     </div>
@@ -178,13 +172,7 @@
                 <span
                     class="absolute left-4 top-4 bg-white/95 px-3 py-2 text-[9px] font-bold uppercase tracking-[0.14em] text-newman-navy shadow-lg backdrop-blur-sm sm:left-5 sm:top-5"
                 >
-                    {{ ucwords(
-                        str_replace(
-                            ['-', '_'],
-                            ' ',
-                            $moment['category']
-                        )
-                    ) }}
+                    {{ \App\Http\Middleware\SetLocale::text($moment['category_label']) }}
                 </span>
 
                 {{-- Content overlay --}}
@@ -210,7 +198,7 @@
                             class="mt-2 hidden break-words text-sm leading-6 text-white/65 sm:block"
                         >
                             {{ \Illuminate\Support\Str::limit(
-                                $moment['caption'],
+                                \App\Http\Middleware\SetLocale::text($moment['caption']),
                                 95
                             ) }}
                         </p>

@@ -657,7 +657,7 @@
                             type="email"
                             maxlength="120"
                             autocomplete="email"
-                            placeholder="your@email.com"
+                            placeholder="{{ __('your@email.com') }}"
                             class="booking-input mt-2"
                         >
                         @error('email')

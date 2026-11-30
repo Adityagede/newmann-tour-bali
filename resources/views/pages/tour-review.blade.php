@@ -10,6 +10,9 @@
         $option = $review['option'];
         $selection = $review['selection'];
         $pricing = $review['pricing'];
+        $travelDateLabel = \Illuminate\Support\Carbon::parse($selection['travel_date'])
+            ->locale(app()->getLocale())
+            ->translatedFormat('d M Y');
 
         $currency = $pricing['currency']
             ?? 'IDR';
@@ -134,7 +137,7 @@
                                 </p>
 
                                 <p class="mt-2 font-semibold text-newman-navy">
-                                    {{ $selection['date_label'] }}
+                                    {{ $travelDateLabel }}
                                 </p>
                             </div>
 
@@ -154,7 +157,7 @@
                                 </p>
 
                                 <p class="mt-2 font-semibold text-newman-navy">
-                                    {{ $selection['participant_label'] }}
+                                    {{ \App\Http\Middleware\SetLocale::text($selection['participant_label']) }}
                                 </p>
                             </div>
 
@@ -164,7 +167,7 @@
                                 </p>
 
                                 <p class="mt-2 font-semibold text-newman-navy">
-                                    {{ $selection['language'] }}
+                                    {{ \App\Http\Middleware\SetLocale::text($selection['language']) }}
                                 </p>
                             </div>
                         </div>

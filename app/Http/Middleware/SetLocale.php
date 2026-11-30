@@ -15,7 +15,7 @@ class SetLocale
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $locale = $request->routeIs('localized.*') ? 'id' : 'en';
+        $locale = $request->is('id', 'id/*') ? 'id' : 'en';
         if ($request->routeIs('tour-ratings.*')) {
             $locale = $request->session()->get('locale', 'en') === 'id' ? 'id' : 'en';
         }
@@ -77,7 +77,7 @@ class SetLocale
         $text = preg_replace_callback('/\b(\d+) (verified ratings?|guests hosted)\b/u',
             fn ($match) => $match[1].' '.__(str_starts_with($match[2], 'verified') ? 'verified ratings' : 'guests hosted'), $text);
 
-        return preg_replace_callback('/\b(\d+)\s+(adults?|children|child|infants?|guests?|passengers?|vehicles?|stops?|hours?|hrs?|mins?)\b/u',
+        return preg_replace_callback('/\b(\d+)\s+(adults?|children|child|infants?|guests?|passengers?|vehicles?|stops?|hours?|hrs?|minutes?|mins?)\b/u',
             fn ($match) => $match[1].' '.__($match[2]), $text);
     }
 }

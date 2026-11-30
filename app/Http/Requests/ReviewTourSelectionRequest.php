@@ -99,13 +99,13 @@ final class ReviewTourSelectionRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'tour_option_id' => 'tour option',
-            'travel_date' => 'travel date',
-            'starting_time' => 'starting time',
-            'language' => 'language',
-            'adults' => 'adult participants',
-            'children' => 'child participants',
-            'infants' => 'infant participants',
+            'tour_option_id' => __('tour option'),
+            'travel_date' => __('travel date'),
+            'starting_time' => __('starting time'),
+            'language' => __('language'),
+            'adults' => __('adult participants'),
+            'children' => __('child participants'),
+            'infants' => __('infant participants'),
         ];
     }
 }

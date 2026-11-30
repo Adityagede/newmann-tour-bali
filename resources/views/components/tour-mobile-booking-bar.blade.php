@@ -333,7 +333,7 @@
 
     <div class="mt-1 flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
         <p class="break-words text-lg font-bold leading-tight tracking-[-0.03em] text-newman-navy [overflow-wrap:anywhere] sm:text-xl">
-            {{ $priceText }}
+            {{ \App\Http\Middleware\SetLocale::text($priceText) }}
         </p>
 
         @if ($priceSuffix !== '')

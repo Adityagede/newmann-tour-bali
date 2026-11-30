@@ -34,7 +34,9 @@
     }
 
     this.$nextTick(() => {
-        this.$refs.reviewForm.submit();
+        if (this.canContinue) {
+            this.$refs.reviewForm.submit();
+        }
     });
 },
     
@@ -339,7 +341,7 @@
                                 :class="isSelected(option)
                                     ? 'border-newman-gold bg-newman-gold text-newman-navy'
                                     : 'border-newman-navy/15 bg-white text-transparent'"
-                                :aria-label="`Choose ${option.title}`"
+                                :aria-label="@js(__('Choose :option')).replace(':option', () => option.title)"
                             >
                                 ✓
                             </button>
@@ -353,7 +355,7 @@
 
                                 <p
                                     class="mt-2 text-sm font-semibold text-newman-navy"
-                                    x-text="option.duration_label || 'Flexible'"
+                                    x-text="option.duration_label || @js(__('Flexible'))"
                                 ></p>
                             </div>
 
@@ -377,7 +379,7 @@
                                     class="mt-2 text-sm font-semibold text-newman-navy"
                                     x-text="
                                         Array.isArray(option.languages)
-                                            ? option.languages.join(', ')
+                                            ? option.languages.map(language => $store.language.text(language)).join(', ')
                                             : '—'
                                     "
                                 ></p>
@@ -589,10 +591,10 @@
         isSelected(option)
             ? (
                 canContinue
-                    ? 'Continue'
+                    ? @js(__('Continue'))
                     : @js(__('Choose a time'))
             )
-            : 'Select'
+            : @js(__('Select'))
     "
 ></button>
                         </div>

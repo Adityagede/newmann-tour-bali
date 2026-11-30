@@ -43,9 +43,9 @@ final class SubmitTourRatingRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'rating.required' => 'Choose a star rating before sending.',
-            'rating.between' => 'Choose a rating from 1 to 5 stars.',
-            'feedback.max' => 'Keep your private note within 1,000 characters.',
+            'rating.required' => __('Choose a star rating before sending.'),
+            'rating.between' => __('Choose a rating from 1 to 5 stars.'),
+            'feedback.max' => __('Keep your private note within 1,000 characters.'),
         ];
     }
 }

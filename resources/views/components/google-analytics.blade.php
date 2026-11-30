@@ -4,7 +4,25 @@
         const consentKey = 'newman.analytics-consent';
         const consentLifetime = 180 * 24 * 60 * 60 * 1000;
         const disableKey = 'ga-disable-' + measurementId;
+        const leadType = @js($analyticsLeadType ?? null);
+        const tourSlug = @js($analyticsTourSlug ?? null);
+        const locale = @js(app()->getLocale());
         let analyticsLoaded = false;
+
+        if (leadType && window.parent === window) return;
+
+        const track = (name, parameters) => {
+            if (!analyticsLoaded || window[disableKey]) return;
+            window.gtag('event', name, { site_locale: locale, ...parameters });
+        };
+
+        const pageReferrer = () => {
+            if (leadType || !document.referrer) return '';
+            const referrer = new URL(document.referrer);
+            const privatePath = /^\/(?:id\/)?(?:booking-requests|custom-trip\/success|rate-your-trip|admin|analytics\/lead)(?:\/|$)/;
+            if (referrer.origin === window.location.origin && privatePath.test(referrer.pathname)) return '';
+            return referrer.origin + referrer.pathname;
+        };
 
         const loadAnalytics = () => {
             window[disableKey] = false;
@@ -24,11 +42,18 @@
             });
             window.gtag('js', new Date());
             window.gtag('config', measurementId, {
-                page_location: window.location.origin + window.location.pathname,
-                page_referrer: document.referrer ? document.referrer.split('?')[0].split('#')[0] : '',
+                page_location: window.location.origin + (leadType ? '/analytics/lead' : window.location.pathname),
+                page_referrer: pageReferrer(),
+                send_page_view: !leadType,
                 allow_google_signals: false,
                 allow_ad_personalization_signals: false,
             });
+
+            if (leadType) {
+                const details = { booking_type: leadType };
+                if (tourSlug) details.tour_slug = tourSlug;
+                track('generate_lead', details);
+            }
 
             const tag = document.createElement('script');
             tag.async = true;
@@ -58,6 +83,49 @@
             }
         };
 
+        const savedChoice = () => {
+            try {
+                const saved = JSON.parse(localStorage.getItem(consentKey));
+                if (saved
+                    && ['granted', 'denied'].includes(saved.choice)
+                    && Number.isFinite(saved.savedAt)
+                    && Date.now() - saved.savedAt >= 0
+                    && Date.now() - saved.savedAt < consentLifetime) {
+                    return saved.choice;
+                }
+            } catch (_) {
+                // Visitors may block storage or have an invalid saved choice.
+            }
+            return null;
+        };
+
+        if (leadType) {
+            if (savedChoice() === 'granted') loadAnalytics();
+            return;
+        }
+
+        window.addEventListener('tour-availability-updated', ({ detail }) => {
+            if (typeof detail?.available !== 'boolean') return;
+            track('check_availability', {
+                tour_slug: detail.tour?.slug,
+                availability_result: detail.available ? 'available' : 'unavailable',
+            });
+        });
+
+        document.addEventListener('click', (event) => {
+            const target = event.target;
+            const link = target?.closest?.('a[href]');
+            if (target?.closest?.('[data-analytics-whatsapp]') || link?.hostname === 'wa.me') {
+                track('click_whatsapp');
+            }
+        }, { capture: true });
+
+        window.addEventListener('storage', (event) => {
+            if (event.key !== consentKey && event.key !== null) return;
+            if (savedChoice() === 'granted') loadAnalytics();
+            else if (analyticsLoaded) stopAnalytics();
+        });
+
         document.addEventListener('DOMContentLoaded', () => {
             const template = document.getElementById('analytics-consent-template');
             let panel;
@@ -83,21 +151,9 @@
             settings.addEventListener('click', showConsent);
             (document.querySelector('footer') || document.body).appendChild(settings);
 
-            let savedConsent;
-            try {
-                savedConsent = JSON.parse(localStorage.getItem(consentKey));
-            } catch (_) {
-                savedConsent = null;
-            }
-
-            const consentIsCurrent = savedConsent
-                && ['granted', 'denied'].includes(savedConsent.choice)
-                && Number.isFinite(savedConsent.savedAt)
-                && Date.now() - savedConsent.savedAt >= 0
-                && Date.now() - savedConsent.savedAt < consentLifetime;
-
-            if (consentIsCurrent) {
-                if (savedConsent.choice === 'granted') loadAnalytics();
+            const choice = savedChoice();
+            if (choice) {
+                if (choice === 'granted') loadAnalytics();
                 return;
             }
 
@@ -106,6 +162,7 @@
     })();
 </script>
 
+@empty($analyticsLeadType)
 <template id="analytics-consent-template">
     <section
         class="fixed bottom-4 left-4 z-[90] w-[calc(100%-2rem)] max-w-sm rounded-xl border border-newman-navy/15 bg-white p-5 text-newman-navy shadow-xl"
@@ -126,3 +183,4 @@
         </div>
     </section>
 </template>
+@endempty

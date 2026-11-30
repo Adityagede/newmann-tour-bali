@@ -41,6 +41,33 @@ final class BookingProtectionTest extends TestCase
         $this->assertNotNull(CustomTripRequest::firstOrFail()->admin_notification_queued_at);
     }
 
+    public function test_custom_trip_lead_uses_a_one_time_frame_without_receipt_details(): void
+    {
+        $payload = $this->customPayload();
+        $submitted = $this->post('/id/custom-trip', $payload)->assertRedirect();
+        $successUrl = $submitted->headers->get('Location');
+        $this->post('/id/custom-trip', $payload)->assertRedirect($successUrl);
+
+        $receipt = $this->get($successUrl)->assertOk()
+            ->assertSee('referrerpolicy="no-referrer"', false)
+            ->assertDontSee('googletagmanager.com');
+        $token = $receipt->viewData('analyticsLeadToken');
+        $this->assertMatchesRegularExpression('/^[A-Za-z0-9]{32}$/', $token);
+        $frameUrl = '/id/analytics/lead/'.$token;
+        $receipt->assertSee($frameUrl);
+
+        $this->get($frameUrl)->assertOk()
+            ->assertHeader('Referrer-Policy', 'no-referrer')
+            ->assertHeader('X-Robots-Tag', 'noindex')
+            ->assertSee("const leadType = 'custom';", false)
+            ->assertDontSee(CustomTripRequest::sole()->booking_code)
+            ->assertDontSee($payload['name']);
+
+        $this->get($frameUrl)->assertNoContent();
+        $this->post('/id/custom-trip', $payload)->assertRedirect($successUrl);
+        $this->get($successUrl)->assertOk()->assertDontSee('/analytics/lead/');
+    }
+
     public function test_rendered_forms_use_fresh_tokens_and_preserve_token_after_validation_error(): void
     {
         $first = $this->get('/custom-trip')->assertOk()->assertSee('name="submission_token"', false)->viewData('submissionToken');
@@ -183,6 +210,71 @@ final class BookingProtectionTest extends TestCase
             ->assertSessionHasErrors('booking');
     }
 
+    public function test_availability_and_review_localize_display_without_changing_booking_values(): void
+    {
+        $this->travelTo(now()->setDate(2026, 10, 15));
+        [$tour, $review] = $this->tourReview();
+        $option = $tour->options()->sole();
+        $option->newQuery()->whereKey($option->id)->update([
+            'duration_minutes' => 45,
+            'pickup_type' => 'hotel_pickup',
+        ]);
+
+        $path = '/tours/'.$tour->slug;
+        $selection = $review['selection'];
+        $this->postJson('/id'.$path.'/availability', $selection)
+            ->assertOk()
+            ->assertJsonPath('message', 'Ada pilihan tur yang tersedia.')
+            ->assertJsonPath('selection.travel_date', '2026-10-22')
+            ->assertJsonPath('selection.date_label', '22 Okt 2026')
+            ->assertJsonPath('selection.participant_label', '2 dewasa · 0 anak · 0 bayi')
+            ->assertJsonPath('selection.language', 'English')
+            ->assertJsonPath('options.0.title', 'Tur Privat')
+            ->assertJsonPath('options.0.duration_label', '45 menit')
+            ->assertJsonPath('options.0.pickup_label', 'Penjemputan hotel')
+            ->assertJsonPath('options.0.starting_times.0.value', '09:00');
+
+        $this->postJson('/id'.$path.'/availability', array_replace($selection, ['travel_date' => '2026-10-23']))
+            ->assertOk()
+            ->assertJsonPath('available', false)
+            ->assertJsonPath('message', 'Tidak ada pilihan tur yang tersedia untuk tanggal dan rincian yang Anda pilih.');
+
+        $this->postJson('/id'.$path.'/availability', array_replace($selection, ['travel_date' => '2026-10-14']))
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.travel_date.0', 'tanggal perjalanan harus pada atau setelah hari ini.');
+
+        $this->post($path.'/review', [
+            'tour_option_id' => $option->id,
+            'travel_date' => $selection['travel_date'],
+            'starting_time' => $selection['starting_time'],
+            'language' => $selection['language'],
+            'adults' => 2,
+            'children' => 0,
+            'infants' => 0,
+        ])->assertRedirect(url($path.'/review'));
+
+        $this->get('/id'.$path.'/review')
+            ->assertOk()
+            ->assertSeeText('22 Okt 2026')
+            ->assertSeeText('2 dewasa · 0 anak · 0 bayi')
+            ->assertSeeText('Inggris');
+        $this->get($path.'/review')
+            ->assertOk()
+            ->assertSeeText('22 Oct 2026')
+            ->assertSeeText('2 adults · 0 children · 0 infants');
+
+        $option->newQuery()->whereKey($option->id)->update([
+            'pickup_label' => 'Hotel pickup and drop-off in supported areas',
+        ]);
+
+        $this->get('/id'.$path)
+            ->assertOk()
+            ->assertSeeText('Penjemputan dan pengantaran hotel di area layanan');
+        $this->get($path)
+            ->assertOk()
+            ->assertSeeText('Hotel pickup and drop-off in supported areas');
+    }
+
     public function test_invalid_token_or_array_fields_do_not_create_orders(): void
     {
         $this->post('/custom-trip', array_replace($this->customPayload(), ['submission_token' => 'invalid']))
@@ -205,7 +297,14 @@ final class BookingProtectionTest extends TestCase
         $this->post('/tours/'.$tour->slug.'/booking-request', $payload)->assertRedirect($first->headers->get('Location'));
         $this->assertDatabaseCount('tour_booking_requests', 1);
         Queue::assertPushed(SendBookingNotification::class, 1);
-        $this->get($first->headers->get('Location'))->assertOk();
+        $receipt = $this->get($first->headers->get('Location'))->assertOk()
+            ->assertDontSee('googletagmanager.com');
+        $frameUrl = '/analytics/lead/'.$receipt->viewData('analyticsLeadToken');
+        $this->get($frameUrl)->assertOk()
+            ->assertSee("const leadType = 'tour';", false)
+            ->assertSee("const tourSlug = '".$tour->slug."';", false)
+            ->assertDontSee($booking->booking_reference);
+        $this->get($frameUrl)->assertNoContent();
     }
 
     public function test_tour_replay_rejects_changed_details_or_changed_selection(): void

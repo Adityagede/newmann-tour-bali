@@ -62,7 +62,7 @@
             && $tourTitle !== '' =>
                 implode("\n", [
                     __('Hello Newman, I need help with this Tour Package:'),
-                    $tourTitle,
+                    \App\Http\Middleware\SetLocale::text($tourTitle),
                     '',
                     __('Could you help me understand the route, availability, or booking process?'),
                 ]),
@@ -78,7 +78,7 @@
             implode("\n", [
                 __('Hello Newman, I saw your guest gallery.'),
                 '',
-                'I would like help planning a private Bali journey.',
+                __('I would like help planning a private Bali journey.'),
             ]),
 
         request()->routeIs('about') =>
@@ -94,7 +94,7 @@
             ]),
     };
 
-    $message .= "\n\nPage: " . url()->current();
+    $message .= "\n\n" . __('Page: ') . url()->current();
 
     $whatsappUrl = 'https://wa.me/'
         . $whatsappNumber

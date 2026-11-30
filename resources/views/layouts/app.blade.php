@@ -59,7 +59,14 @@
             'Flexible / not selected', 'To be confirmed', 'Not selected',
             'Pickup can be arranged', 'Vehicle arranged by Newman', 'Confirmation through WhatsApp',
             'Recommended transport', 'Transport recommendation', 'Arranged personally by Newman',
+            'private_car', 'passenger_van', 'larger_or_multiple',
         ];
+        foreach (config('tour.vehicle_recommendation.rules', []) as $rule) {
+            $uiLabelKeys[] = $rule['label'];
+            if (! empty($rule['description'])) {
+                $uiLabelKeys[] = $rule['description'];
+            }
+        }
         $uiLabels = app()->getLocale() === 'id'
             ? array_combine($uiLabelKeys, array_map(fn ($key) => __($key), $uiLabelKeys))
             : [];
@@ -78,6 +85,16 @@
     @include('components.footer')
 
 @stack('scripts')
+
+@isset($analyticsLeadToken)
+    {{-- Keep the Google tag out of the page containing the booking receipt. --}}
+    <iframe
+        hidden
+        title="{{ __('Website analytics') }}"
+        src="{{ route('analytics.lead', ['token' => $analyticsLeadToken]) }}"
+        referrerpolicy="no-referrer"
+    ></iframe>
+@endisset
 
 <x-floating-whatsapp
     :tour="$tour ?? null"

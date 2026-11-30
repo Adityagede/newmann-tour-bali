@@ -88,7 +88,7 @@
                 <circle cx="12" cy="10" r="2.2"/>
             </svg>
 
-            {{ $card['area'] }}
+            {{ \App\Http\Middleware\SetLocale::text($card['area']) }}
         </span>
     </a>
 
@@ -252,7 +252,7 @@
 
                 <div class="mt-2 flex flex-wrap items-end gap-x-2 gap-y-1">
                     <p class="text-[24px] font-bold leading-none tracking-[-0.03em] text-newman-navy">
-                        {{ $card['price_text'] }}
+                        {{ \App\Http\Middleware\SetLocale::text($card['price_text']) }}
                     </p>
 
                     @if ($card['price_suffix'] !== '')

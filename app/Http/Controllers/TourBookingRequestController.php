@@ -11,6 +11,7 @@ use App\Models\TourPackage;
 use App\Services\BookingNotificationDispatcher;
 use App\Services\TourAvailabilityService;
 use App\Services\TourPricingService;
+use App\Support\BookingAnalytics;
 use App\Support\BookingSubmission;
 use Carbon\Carbon;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -66,7 +67,7 @@ final class TourBookingRequestController extends Controller
                 )
                 ->with(
                     'error',
-                    'Please select an available Tour Option before sending a Booking Request.'
+                    __('Please select an available Tour Option before sending a Booking Request.')
                 );
         }
 
@@ -95,7 +96,7 @@ final class TourBookingRequestController extends Controller
                 )
                 ->with(
                     'error',
-                    'The stored Tour selection is no longer valid.'
+                    __('The stored Tour selection is no longer valid.')
                 );
         }
 
@@ -187,7 +188,7 @@ final class TourBookingRequestController extends Controller
                 ->withInput()
                 ->withErrors([
                     'booking' =>
-                        'The selected Tour Option is no longer active.',
+                        __('The selected Tour Option is no longer active.'),
                 ]);
         }
 
@@ -217,7 +218,7 @@ final class TourBookingRequestController extends Controller
                     ->withInput()
                     ->withErrors([
                         'booking' =>
-                            'This Tour Option is no longer available for the selected date.',
+                            __('This Tour Option is no longer available for the selected date.'),
                     ]);
             }
 
@@ -238,7 +239,7 @@ final class TourBookingRequestController extends Controller
                     ->withInput()
                     ->withErrors([
                         'booking' =>
-                            'The selected starting time is no longer available.',
+                            __('The selected starting time is no longer available.'),
                     ]);
             }
 
@@ -548,7 +549,7 @@ final class TourBookingRequestController extends Controller
             report($exception);
 
             return back()->withInput()->withErrors([
-                'booking' => 'The Booking Request could not be submitted. Please check the selected trip details and try again.',
+                'booking' => __('The Booking Request could not be submitted. Please check the selected trip details and try again.'),
             ]);
         } catch (Throwable $exception) {
             report($exception);
@@ -557,7 +558,7 @@ final class TourBookingRequestController extends Controller
                 ->withInput()
                 ->withErrors([
                     'booking' =>
-                        'The Booking Request could not be submitted. Please check the selected trip details and try again.',
+                        __('The Booking Request could not be submitted. Please check the selected trip details and try again.'),
                 ]);
         }
 
@@ -565,6 +566,7 @@ final class TourBookingRequestController extends Controller
          * The saved booking is independent of email delivery.
          * Notification jobs can wait for the worker or hosting cron.
          */
+        BookingAnalytics::rememberLead($request, $booking->booking_reference, 'tour', $tourPackage->slug);
         $this->notifications->dispatch($booking, 'tour');
 
         $request->session()->forget(
@@ -608,7 +610,7 @@ final class TourBookingRequestController extends Controller
                 ->route('tours')
                 ->with(
                     'error',
-                    'The Booking Request success page is no longer available.'
+                    __('The Booking Request success page is no longer available.')
                 );
         }
 
@@ -623,6 +625,7 @@ final class TourBookingRequestController extends Controller
             'pages.booking-request-success',
             [
                 'booking' => $booking,
+                'analyticsLeadToken' => BookingAnalytics::receiptToken($request, $reference),
             ]
         );
     }

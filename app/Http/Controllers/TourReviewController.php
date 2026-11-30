@@ -114,7 +114,7 @@ final class TourReviewController extends Controller
                 ->withInput()
                 ->withErrors([
                     'selection' =>
-                        'The selected Tour Option is no longer active.',
+                        __('The selected Tour Option is no longer active.'),
                 ]);
         }
 
@@ -175,7 +175,7 @@ final class TourReviewController extends Controller
                 ->withInput()
                 ->withErrors([
                     'selection' =>
-                        'This Tour Option is no longer available for the selected date and participants.',
+                        __('This Tour Option is no longer available for the selected date and participants.'),
                 ]);
         }
 
@@ -196,7 +196,7 @@ final class TourReviewController extends Controller
                 ->withInput()
                 ->withErrors([
                     'starting_time' =>
-                        'The selected starting time is no longer available.',
+                        __('The selected starting time is no longer available.'),
                 ]);
         }
 
@@ -404,7 +404,7 @@ final class TourReviewController extends Controller
                 )
                 ->with(
                     'error',
-                    'Please select an available Tour Option before opening the review page.'
+                    __('Please select an available Tour Option before opening the review page.')
                 );
         }
 

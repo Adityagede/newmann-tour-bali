@@ -6,9 +6,9 @@
 
 @section('content')
     @php
-        $tourTitle = $booking->tourPackage?->title
+        $tourTitle = \App\Http\Middleware\SetLocale::text($booking->tourPackage?->title
             ?? data_get($booking->tour_snapshot, 'title')
-            ?? 'Your Bali trip';
+            ?? 'Your Bali trip');
 
         $tourImage = \App\Support\TourViewData::imageUrl(
             $booking->tourPackage?->main_image
@@ -23,7 +23,7 @@
                 <div class="rating-photo relative min-h-64 overflow-hidden bg-newman-navy sm:min-h-80 lg:min-h-[620px]">
                     <img
                         src="{{ $tourImage }}"
-                        alt="A moment from {{ $tourTitle }}"
+                        alt="{{ __('A moment from :tour', ['tour' => $tourTitle]) }}"
                         class="absolute inset-0 h-full w-full object-cover"
                         loading="eager"
                         fetchpriority="high"
@@ -147,7 +147,7 @@
                                                 >★</span>
 
                                                 <span class="sr-only">
-                                                    {{ $star }} {{ $star === 1 ? 'star' : 'stars' }}
+                                                    {{ $star }} {{ __($star === 1 ? 'star' : 'stars') }}
                                                 </span>
                                             </label>
                                         @endfor

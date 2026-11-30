@@ -902,55 +902,8 @@
 @php
     $guestReviews = [
         [
-            'name' => 'Maya & Daniel',
-            'from' => 'Australia',
-            'trip' => 'Ubud Culture Tour',
-            'rating' => '5.0',
-            'date' => 'Private day trip',
-            'title' => 'A calm and beautiful way to see Bali',
-            'message' => 'The trip felt relaxed from the beginning. We did not feel rushed, the route was flexible, and Newman helped us enjoy Ubud, rice terrace, local stops, and a waterfall in one comfortable day.',
-            'initials' => 'MD',
-        ],
-        [
-            'name' => 'Rina Family',
-            'from' => 'Indonesia',
-            'trip' => 'South Bali Sunset Tour',
-            'rating' => '5.0',
-            'date' => 'Family trip',
-            'title' => 'Comfortable for family travel',
-            'message' => 'We traveled with family and the car was comfortable. The timing was good, the beach stops were not too crowded, and the sunset plan was arranged nicely.',
-            'initials' => 'RF',
-        ],
-        [
-            'name' => 'Hiro Tanaka',
-            'from' => 'Japan',
-            'trip' => 'Kintamani Volcano Tour',
-            'rating' => '4.9',
-            'date' => 'Nature route',
-            'title' => 'Simple, private, and well planned',
-            'message' => 'The route was easy to follow and the day felt smooth. We liked the volcano view, coffee stop, and local roads. It felt more personal than a big group tour.',
-            'initials' => 'HT',
-        ],
-        [
-            'name' => 'Emma Wilson',
-            'from' => 'United Kingdom',
-            'trip' => 'Custom Bali Route',
-            'rating' => '5.0',
-            'date' => 'Custom trip',
-            'title' => 'Great help for a custom Bali day',
-            'message' => 'We sent our own destination list and Newman helped arrange the timing. The trip felt natural and easy, especially because we could adjust the plan during the day.',
-            'initials' => 'EW',
-        ],
-    ];
-@endphp
-
-@php
-    $guestReviews = [
-        [
             'name' => 'Alexandra C',
-            'from' => 'Saudi Arabia',
-            'time' => '5 months ago',
-            'trip' => 'Ubud Private Tour',
+            'published_on' => '2024-10-27',
             'title' => 'Bali, visits and company💕',
             'message' => '2 days done with the nyuman team, the waterfalls, coffee factory, Virgin beach, the king’s temple, “Toto”, made us live his life, his culture, his country, an incredible wealth, the visit to the EAST was much longer in time to drive but also rewarding
 Taking a guide is for me an indispensable asset in the success of such a trip
@@ -959,30 +912,24 @@ Thank you!',
         ],
         [
             'name' => 'Benson C',
-            'from' => 'Singapore',
-            'time' => '7 months ago',
-            'trip' => 'South Bali Sunset Trip',
-            'title' => 'Amazing day and very comfortable trip',
+            'published_on' => '2023-12-25',
+            'title' => 'Easygoing and flexible Guide in Bali',
             'message' => 'We had a family holiday with one toddler and Nyoman is the perfect guide to get you through that. He came highly recommended by a trusted friend and werent disappointed.
 Our trip in Bali spanned Central Bali, Ubud, and Nusa Penida, all planned and catered for by Nyoman and his able team.
 Throughout the planning, Nyoman was transparent, flexible, and good-intentioned and he knows Bali very well as well as the tourism and hospitality industry having been in the cruise-line & service industry for about a decade before embarking on being a tour guide.
 Highly recommended',
-            'initials' => 'M',
+            'initials' => 'B',
         ],
         [
             'name' => 'Archi D',
-            'from' => 'Australia',
-            'time' => '3 months ago',
-            'trip' => 'Kintamani Volcano Route',
+            'published_on' => '2024-01-10',
             'title' => 'Not only a guide',
             'message' => 'Nyoman is not only a driver or a guide. You get a great person who is extremely knowledgeable about Bali and Balinese culture. Nyoman himself has traveled round the world and has seen a lot of different cultures. Not a moment in our trip went being bored. He told us stories, gave us tips, took our photos and made us laugh with his great wit from time to time. He is a very flexible person and would show you around as per your need and schedule. He also took us to some offbeat locations, away from tourist crowds. His car was clean and kept water bottles for both of us every day as it was extremely hot outside. By the time we said goodbye, we had become very good friends. I hope to go back to Bali and travel again with him.',
             'initials' => 'A',
         ],
         [
             'name' => 'Queen H',
-            'from' => 'Indonesia',
-            'time' => '2 months ago',
-            'trip' => 'Batur Jeep Moments',
+            'published_on' => '2023-12-09',
             'title' => 'Memorable Bali Trip',
             'message' => 'NewMan is the Perfect Bali Driver, highly recommend.
 This was our frist trip to Bali, NewMan with his charming smile made us feel Welcome.
@@ -990,7 +937,7 @@ He also took pictures for us, appreciate for that.
 He explained us a lot of Balinese Culture & Balis History.
 He made our trip Memorable.
 I will definitely visit again to Bali',
-            'initials' => 'R',
+            'initials' => 'Q',
         ],
     ];
 @endphp
@@ -1068,16 +1015,13 @@ I will definitely visit again to Bali',
 
                     <a
                         href="https://www.tripadvisor.com/Attraction_Review-g3187039-d12703454-Reviews-Freelance_Bali_Driver-Samplangan_Bali.html"
-                        target="blank"
+                        target="_blank"
+                        rel="noopener noreferrer"
                         class="mt-7 inline-flex border border-newman-navy/15 bg-white px-6 py-3 text-sm font-bold text-newman-navy transition duration-300 hover:-translate-y-1 hover:border-newman-gold hover:bg-newman-gold"
                     >
                         {{ __('Open Tripadvisor') }}
                     </a>
                 </div>
-
-                <p class="mt-4 text-xs leading-6 text-gray-400">
-                    {{ __('Replace this with your real Tripadvisor or Google review link when the business profile is ready.') }}
-                </p>
             </aside>
 
             <div data-aos="fade-up" data-aos-delay="140" class="relative min-w-0">
@@ -1097,9 +1041,9 @@ I will definitely visit again to Bali',
                                                     {{ $review['name'] }}
                                                 </h3>
 
-                                                <p class="mt-1 text-sm text-gray-500">
-                                                    {{ $review['time'] }} · {{ $review['from'] }}
-                                                </p>
+                                                <time class="mt-1 block text-sm text-gray-500" datetime="{{ $review['published_on'] }}">
+                                                    {{ \Illuminate\Support\Carbon::parse($review['published_on'])->locale(app()->getLocale())->translatedFormat('F Y') }}
+                                                </time>
                                             </div>
                                         </div>
 
@@ -1117,15 +1061,11 @@ I will definitely visit again to Bali',
                                     </div>
 
                                     <div class="mt-5">
-                                        <p class="inline-flex bg-newman-sand px-3 py-2 text-xs font-semibold text-newman-navy">
-                                            {{ $review['trip'] }}
-                                        </p>
-
-                                        <h4 class="mt-4 text-xl font-semibold leading-snug tracking-[-0.03em] text-newman-navy">
-                                            {{ $review['title'] }}
+                                        <h4 class="text-xl font-semibold leading-snug tracking-[-0.03em] text-newman-navy">
+                                            {{ \App\Http\Middleware\SetLocale::text($review['title']) }}
                                         </h4>
 
-                                        <p id="guest-review-message-{{ $loop->index }}" data-review-message class="mt-3 text-sm leading-7 text-gray-600">{{ $review['message'] }}</p>
+                                        <p id="guest-review-message-{{ $loop->index }}" data-review-message class="mt-3 text-sm leading-7 text-gray-600">{{ \App\Http\Middleware\SetLocale::text($review['message']) }}</p>
                                     </div>
 
                                     <div class="mt-auto pt-6">
@@ -1142,7 +1082,7 @@ I will definitely visit again to Bali',
                                             </button>
 
                                             <span class="trip-review-verification text-xs font-semibold uppercase tracking-[0.18em] text-newman-gold">
-                                                {{ __('Verified trip') }}
+                                                {{ __('Tripadvisor review') }}
                                             </span>
                                         </div>
                                     </div>
@@ -1233,14 +1173,15 @@ I will definitely visit again to Bali',
             </div>
         </div>
 
+        @if ($featuredMoment)
         <div class="grid gap-5 lg:grid-cols-[1.05fr_0.95fr]">
             <article
                 data-aos="fade-up"
                 class="guest-gallery-featured guest-gallery-card min-h-[540px] bg-newman-navy text-white shadow-2xl shadow-newman-navy/10"
             >
                 <img
-                    src="{{ asset($guestMoments[0]['image']) }}"
-                    alt="{{ \App\Http\Middleware\SetLocale::text($guestMoments[0]['title']) }}"
+                    src="{{ asset($featuredMoment['image']) }}"
+                    alt="{{ \App\Http\Middleware\SetLocale::text($featuredMoment['alt'] ?? $featuredMoment['title']) }}"
                     loading="lazy"
                     decoding="async"
                     class="guest-gallery-image absolute inset-0 h-full w-full object-cover opacity-85"
@@ -1369,6 +1310,9 @@ I will definitely visit again to Bali',
 @endforeach
             </div>
         </div>
+        @else
+            <p class="text-sm text-gray-600">{{ __('Guest moments will be added soon.') }}</p>
+        @endif
     </div>
 </section>
 

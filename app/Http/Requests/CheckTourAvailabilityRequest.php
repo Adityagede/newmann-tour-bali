@@ -111,10 +111,10 @@ final class CheckTourAvailabilityRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'travel_date' => 'travel date',
-            'participants.adult' => 'adult participants',
-            'participants.child' => 'child participants',
-            'participants.infant' => 'infant participants',
+            'travel_date' => __('travel date'),
+            'participants.adult' => __('adult participants'),
+            'participants.child' => __('child participants'),
+            'participants.infant' => __('infant participants'),
         ];
     }
 }

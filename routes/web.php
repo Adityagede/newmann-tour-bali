@@ -127,6 +127,21 @@ Route::middleware('signed')->group(function (): void {
 });
 
 $publicTripRoutes = static function (): void {
+Route::get('/analytics/lead/{token}', function (Request $request, string $token) {
+    $lead = $request->session()->pull('analytics_leads.'.$token);
+    if ($lead === null) {
+        return response()->noContent()->header('Cache-Control', 'private, no-store');
+    }
+
+    return response()->view('pages.analytics-lead', [
+        'analyticsLeadType' => $lead['flow'],
+        'analyticsTourSlug' => $lead['tour_slug'],
+    ])
+        ->header('Cache-Control', 'private, no-store')
+        ->header('Referrer-Policy', 'no-referrer')
+        ->header('X-Robots-Tag', 'noindex');
+})->where('token', '[A-Za-z0-9]{32}')->block()->name('analytics.lead');
+
 Route::get(
     '/booking-requests/{reference}/success',
     [

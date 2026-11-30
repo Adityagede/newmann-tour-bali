@@ -120,26 +120,26 @@ final class SubmitTourBookingRequest extends FormRequest
     {
         return [
             'whatsapp.regex' =>
-                'Enter a valid WhatsApp number.',
+                __('Enter a valid WhatsApp number.'),
 
             'agreement.accepted' =>
-                'Please confirm that the trip details are correct.',
+                __('Please confirm that the trip details are correct.'),
         ];
     }
 
     public function attributes(): array
     {
         return [
-            'full_name' => 'full name',
-            'whatsapp' => 'WhatsApp number',
+            'full_name' => __('full name'),
+            'whatsapp' => __('WhatsApp number'),
             'pickup_address' =>
-                'pickup location',
+                __('pickup location'),
 
             'special_requests' =>
-                'special requests',
+                __('special requests'),
 
             'agreement' =>
-                'trip detail confirmation',
+                __('trip detail confirmation'),
         ];
     }
 }

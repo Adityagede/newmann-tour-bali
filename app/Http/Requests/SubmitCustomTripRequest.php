@@ -94,14 +94,14 @@ final class SubmitCustomTripRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'people_count.required' => 'Please enter the number of guests.',
-            'people_count.min' => 'The group must contain at least one guest.',
-            'message.required' => 'Please describe the destinations or trip plan you want.',
-            'message.min' => 'Please add a little more detail to the trip plan.',
-            'selected_vehicle.required' => 'Please choose a vehicle preference or ask Newman to recommend one.',
-            'custom_vehicle.required_if' => 'Please describe the vehicle or transport arrangement you need.',
-            'name.required' => 'Please enter your name.',
-            'whatsapp.required' => 'Please enter an active WhatsApp number.',
+            'people_count.required' => __('Please enter the number of guests.'),
+            'people_count.min' => __('The group must contain at least one guest.'),
+            'message.required' => __('Please describe the destinations or trip plan you want.'),
+            'message.min' => __('Please add a little more detail to the trip plan.'),
+            'selected_vehicle.required' => __('Please choose a vehicle preference or ask Newman to recommend one.'),
+            'custom_vehicle.required_if' => __('Please describe the vehicle or transport arrangement you need.'),
+            'name.required' => __('Please enter your name.'),
+            'whatsapp.required' => __('Please enter an active WhatsApp number.'),
         ];
     }
 

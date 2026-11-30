@@ -206,13 +206,14 @@
                 </div>
 
                 <div class="grid gap-3 sm:grid-cols-2">
-                    <a
-                        :href="whatsappUrl"
-                        target="_blank"
+                    <button
+                        type="button"
+                        data-analytics-whatsapp
+                        @click="window.open(whatsappUrl, '_blank', 'noopener,noreferrer')"
                         class="flex items-center justify-center bg-newman-navy px-6 py-4 text-center text-sm font-bold uppercase tracking-[0.16em] text-white transition duration-300 hover:-translate-y-1 hover:bg-newman-blue hover:shadow-xl"
                     >
                         {{ __('Send via WhatsApp') }}
-                    </a>
+                    </button>
 
                     <a
                         href="{{ route('custom-trip.create') }}"

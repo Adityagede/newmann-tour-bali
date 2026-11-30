@@ -142,7 +142,7 @@
         
 
                 <span class="text-sm text-gray-500">
-                    {{ $tour['area'] }}
+                    {{ \App\Http\Middleware\SetLocale::text($tour['area']) }}
                 </span>
 
                 <span class="h-1 w-1 rounded-full bg-gray-300"></span>
@@ -244,6 +244,11 @@
                     </p>
                 </div>
             </div>
+            @if (! empty($tour['pickup_details']) && $tour['pickup_details'] !== $tour['pickup_text'])
+                <p class="mt-4 text-sm leading-6 text-gray-600">
+                    {{ \App\Http\Middleware\SetLocale::text($tour['pickup_details']) }}
+                </p>
+            @endif
         </div>
 
         {{-- Availability Panel --}}

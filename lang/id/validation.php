@@ -33,6 +33,10 @@ return [
     'required_with' => ':attribute wajib diisi jika :values tersedia.',
     'string' => ':attribute harus berupa teks.',
     'url' => ':attribute harus berupa URL yang valid.',
+    'values' => [
+        'travel_date' => ['today' => 'hari ini'],
+        'trip_date' => ['today' => 'hari ini'],
+    ],
     'attributes' => [
         'locale' => 'bahasa', 'name' => 'nama', 'full_name' => 'nama lengkap',
         'whatsapp' => 'nomor WhatsApp', 'email' => 'email', 'trip_date' => 'tanggal perjalanan',

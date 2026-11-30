@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Http\Requests\CheckTourAvailabilityRequest;
+use App\Http\Middleware\SetLocale;
 use App\Models\TourPackage;
 use App\Services\TourAvailabilityService;
 use App\Support\TourViewData;
@@ -178,7 +179,7 @@ final class TourController extends Controller
         } catch (InvalidArgumentException $exception) {
             return response()->json([
                 'available' => false,
-                'message' => $exception->getMessage(),
+                'message' => SetLocale::text($exception->getMessage()),
             ], 422);
         }
 
@@ -269,12 +270,12 @@ $available = $optionsCount > 0;
     'available' => $available,
 
     'message' => $available
-    ? 'Available Tour Options were found.'
-    : 'No Tour Options are available for this selection.',
+    ? __('Available Tour Options were found.')
+    : __('No Tour Options are available for this selection.'),
 
     'tour' => [
         'id' => $tourPackage->id,
-        'title' => $tourPackage->title,
+        'title' => SetLocale::text($tourPackage->title),
         'slug' => $tourPackage->slug,
     ],
 
@@ -283,7 +284,7 @@ $available = $optionsCount > 0;
             $travelDate->toDateString(),
 
         'date_label' =>
-            $travelDate->format('d M Y'),
+            $travelDate->locale(app()->getLocale())->translatedFormat('d M Y'),
 
         'language' => $language,
 
@@ -293,9 +294,7 @@ $available = $optionsCount > 0;
             array_sum($participants),
 
         'participant_label' =>
-            $this->participantLabel(
-                $participants
-            ),
+            SetLocale::text($this->participantLabel($participants)),
     ],
 
     'options' => $options,
@@ -526,11 +525,10 @@ if (
                 ->map(
                     fn ($item): array => [
                         'label' =>
-                            (string) $item->label,
+                            SetLocale::text($item->label),
 
                         'details' =>
-                            $item->details
-                                ?: null,
+                            $item->details ? SetLocale::text($item->details) : null,
 
                         'category' =>
                             $item->category
@@ -553,11 +551,10 @@ if (
                 ->map(
                     fn ($item): array => [
                         'label' =>
-                            (string) $item->label,
+                            SetLocale::text($item->label),
 
                         'details' =>
-                            $item->details
-                                ?: null,
+                            $item->details ? SetLocale::text($item->details) : null,
 
                         'category' =>
                             $item->category
@@ -567,6 +564,9 @@ if (
                 ->values()
                 ->all();
 
+            $duration = $this->durationLabel($optionModel->duration_minutes);
+            $pickup = $optionModel->pickup_label ?: $optionModel->pickup_type;
+
             return [
                 'option_id' =>
                     $optionModel->id,
@@ -575,12 +575,10 @@ if (
                     $optionModel->slug,
 
                 'title' =>
-                    $optionModel->title,
+                    SetLocale::text($optionModel->title),
 
                 'short_description' =>
-                    $optionModel
-                        ->short_description
-                        ?: null,
+                    $optionModel->short_description ? SetLocale::text($optionModel->short_description) : null,
 
                 'duration_minutes' =>
                     $optionModel
@@ -590,10 +588,7 @@ if (
                             : null,
 
                 'duration_label' =>
-                    $this->durationLabel(
-                        $optionModel
-                            ->duration_minutes
-                    ),
+                    $duration === null ? null : SetLocale::text($duration),
 
                 'languages' => $languages,
 
@@ -601,9 +596,7 @@ if (
                     $optionModel->pickup_type,
 
                 'pickup_label' =>
-                    $optionModel->pickup_label
-                    ?: $optionModel
-                        ->pickup_type,
+                    $pickup === null ? null : SetLocale::text($pickup),
 
                 'confirmation_note' =>
                     $optionModel
@@ -715,7 +708,7 @@ private function normalizeStartingTimes(
                 'value' => $time,
                 'label' => is_string($label)
                     && trim($label) !== ''
-                        ? trim($label)
+                        ? SetLocale::text(trim($label))
                         : $time,
             ];
         })
@@ -1039,6 +1032,7 @@ private function durationLabel(
 
         return array_merge($tour, [
             'available_languages' => $languages,
+            'pickup_details' => trim((string) $defaultOption?->pickup_label),
             'booking_min_guests' => max(
                 1,
                 (int) (

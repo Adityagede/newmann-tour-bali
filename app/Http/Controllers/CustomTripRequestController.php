@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\SubmitCustomTripRequest;
 use App\Models\CustomTripRequest;
 use App\Services\BookingNotificationDispatcher;
+use App\Support\BookingAnalytics;
 use App\Support\BookingSubmission;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
@@ -114,6 +115,7 @@ final class CustomTripRequestController extends Controller
                     'message' => $validated['message'],
                     'status' => 'pending',
                 ]);
+                BookingAnalytics::rememberLead($request, $customTripRequest->booking_code, 'custom');
             } catch (UniqueConstraintViolationException $exception) {
                 // A simultaneous submit may have committed this exact form first.
                 $customTripRequest = CustomTripRequest::query()->customOnly()->where('submission_key', $submissionKey)->first();
@@ -145,6 +147,7 @@ final class CustomTripRequestController extends Controller
 
         return response()->view('pages.custom-trip-success', [
             'customTripRequest' => $customTripRequest,
+            'analyticsLeadToken' => BookingAnalytics::receiptToken($request, $bookingCode),
         ])->header('Cache-Control', 'private, no-store');
     }
 

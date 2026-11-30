@@ -154,6 +154,8 @@
     loading: false,
     error: @js(session('error', '')),
     result: null,
+    availabilityRequestId: 0,
+    availabilityController: null,
 
     minGuests: {{ $minimumGuests }},
 
@@ -319,11 +321,11 @@ get transportCapacityLabel() {
         return transport.capacity;
     }
 
-    return `${capacity} ${
-        capacity === 1
-            ? 'passenger'
-            : 'passengers'
-    } per vehicle`;
+    const label = capacity === 1
+        ? @js(__(':count passenger per vehicle'))
+        : @js(__(':count passengers per vehicle'));
+
+    return label.replace(':count', capacity);
 },
 
 get transportQuantityLabel() {
@@ -350,6 +352,10 @@ get transportQuantityLabel() {
 
 
   resetResult() {
+    this.availabilityRequestId++;
+    this.availabilityController?.abort();
+    this.availabilityController = null;
+    this.loading = false;
     this.result = null;
     this.error = '';
 
@@ -359,6 +365,23 @@ get transportQuantityLabel() {
         )
     );
 },
+
+    availabilitySelection() {
+        return {
+            travel_date: this.date,
+            language: this.language || null,
+            participants: {
+                adult: this.adults,
+                child: this.children,
+                infant: this.infants,
+            },
+        };
+    },
+
+    destroy() {
+        this.availabilityRequestId++;
+        this.availabilityController?.abort();
+    },
 
     increase(type) {
         if (
@@ -409,8 +432,7 @@ get transportQuantityLabel() {
     },
 
     async checkAvailability() {
-        this.error = '';
-        this.result = null;
+        this.resetResult();
 
         if (!this.date) {
             this.error =
@@ -448,6 +470,14 @@ get transportQuantityLabel() {
             return;
         }
 
+        const requestId = this.availabilityRequestId;
+        const controller = new AbortController();
+        const requestBody = JSON.stringify(this.availabilitySelection());
+        const isCurrentRequest = () =>
+            requestId === this.availabilityRequestId
+            && requestBody === JSON.stringify(this.availabilitySelection());
+
+        this.availabilityController = controller;
         this.loading = true;
 
         try {
@@ -455,6 +485,7 @@ get transportQuantityLabel() {
                 this.endpoint,
                 {
                     method: 'POST',
+                    signal: controller.signal,
 
                     headers: {
                         'Accept':
@@ -467,29 +498,17 @@ get transportQuantityLabel() {
                             this.csrfToken,
                     },
 
-                    body: JSON.stringify({
-                        travel_date:
-                            this.date,
-
-                        language:
-                            this.language || null,
-
-                        participants: {
-                            adult:
-                                this.adults,
-
-                            child:
-                                this.children,
-
-                            infant:
-                                this.infants,
-                        },
-                    }),
+                    body: requestBody,
                 }
             );
 
             const responseText =
                 await response.text();
+
+            // An earlier response must never restore a selection the guest changed.
+            if (!isCurrentRequest()) {
+                return;
+            }
 
             let data = {};
 
@@ -499,7 +518,7 @@ get transportQuantityLabel() {
                     : {};
             } catch (parseError) {
                 throw new Error(
-                    `The server returned an invalid response (${response.status}).`
+                    @js(__('The server returned an invalid response (:status).')).replace(':status', response.status)
                 );
             }
 
@@ -540,11 +559,18 @@ get transportQuantityLabel() {
 );
 
         } catch (error) {
+            if (!isCurrentRequest() || error?.name === 'AbortError') {
+                return;
+            }
+
             this.error =
                 error?.message
                 || @js(__('Availability could not be checked.'));
         } finally {
-            this.loading = false;
+            if (requestId === this.availabilityRequestId) {
+                this.loading = false;
+                this.availabilityController = null;
+            }
         }
     },
 
@@ -607,7 +633,7 @@ class="scroll-mt-24 md:scroll-mt-28 lg:sticky lg:top-28"
             @else
                 <div class="mt-4 flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
                     <p class="break-words text-2xl font-bold leading-none tracking-[-0.03em] text-newman-navy">
-                        {{ $tour['price_text'] }}
+                        {{ \App\Http\Middleware\SetLocale::text($tour['price_text']) }}
                     </p>
 
                     @if (($tour['price_suffix'] ?? '') !== '')
@@ -780,6 +806,7 @@ class="scroll-mt-24 md:scroll-mt-28 lg:sticky lg:top-28"
                 <input
                     id="tour-date-{{ $tour['id'] }}"
                     x-model="date"
+                    @input="resetResult()"
                     @change="resetResult()"
                     type="date"
                     min="{{ now()->toDateString() }}"
@@ -964,8 +991,8 @@ class="scroll-mt-24 md:scroll-mt-28 lg:sticky lg:top-28"
                             Number(
                                 transportRecommendation.totalPassengers
                             ) === 1
-                                ? 'passenger'
-                                : 'passengers'
+                                ? @js(__('passenger'))
+                                : @js(__('passengers'))
                         "
                     ></span>.
                 </p>
