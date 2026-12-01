@@ -5,6 +5,28 @@
 
 @section('content')
 
+@php
+    $transportWhatsappUrl = static function (?string $vehicle = null): string {
+        $intro = $vehicle === null
+            ? __('Hi Newman, could you recommend private transport for my group?')
+            : __('Hi Newman, could you check the price and availability of :vehicle for my trip?', ['vehicle' => $vehicle]);
+
+        $message = implode("\n", [
+            $intro,
+            '',
+            __('Travel date').':',
+            __('Pickup time').':',
+            __('Number of passengers').':',
+            __('Pickup location').':',
+            __('Destination or planned stops').':',
+        ]);
+
+        return 'https://wa.me/6287887243495?text='.rawurlencode($message);
+    };
+
+    $transportRecommendationUrl = $transportWhatsappUrl();
+@endphp
+
 <section class="relative overflow-hidden bg-newman-navy text-white">
     <div class="swiper hero-swiper">
         <div class="swiper-wrapper">
@@ -98,10 +120,12 @@
                             </a>
 
                             <a
-                                href="{{ route('custom-trip.create') }}"
+                                href="{{ $transportRecommendationUrl }}"
+                                target="_blank"
+                                rel="noopener noreferrer"
                                 class="hero-secondary-cta font-bold uppercase text-white transition duration-300 hover:text-newman-gold"
                             >
-                                {{ __('Plan Transport Request') }}
+                                {{ __('Ask about transport via WhatsApp') }}
                             </a>
                         </div>
 
@@ -427,13 +451,13 @@
 @php
     $vehicles = [
         [
-            'name' => 'Toyota Avanza / Innova ',
+            'name' => 'Toyota Avanza / Innova',
             'label' => 'Small Private Car',
             'badge' => 'Best for small group',
             'capacity' => '1–4 passengers',
             'comfort' => 'Private, simple, flexible',
             'image' => 'images/avanza.webp',
-            'description' => 'A comfortable option for couples, small families, airport pickup, and full-day private tours around Bali.',
+            'description' => 'A comfortable option for couples and small families, from airport transfers to a full day with a driver.',
             'features' => ['Hotel pickup', 'Private trip', 'Flexible route'],
             'recommended' => false,
         ],
@@ -441,10 +465,10 @@
             'name' => 'Toyota Hiace',
             'label' => 'Group Minibus',
             'badge' => 'Most comfortable for group',
-            'capacity' => 'up to 10–14 passengers',
+            'capacity' => '10–14 passengers, depending on the vehicle',
             'comfort' => 'Spacious, calm, group friendly',
             'image' => 'images/hiace.png',
-            'description' => 'A spacious vehicle for family groups, office trips, airport transfers, and longer Bali day tours.',
+            'description' => 'A spacious option for families and groups that need an airport transfer or a full day with a driver.',
             'features' => ['Group friendly', 'More luggage space', 'Full-day trip'],
             'recommended' => true,
         ],
@@ -468,17 +492,17 @@
                 </h2>
 
                 <p class="mt-5 max-w-2xl text-base leading-8 text-gray-600">
-                    {{ __('Travel around Bali with private transport that fits your group. Choose Avanza, Hiace, or request another car option for a bigger group.') }}
+                    {{ __('Book private transport for airport transfers, hotel pickups, or a day with a driver following your own route.') }}
                 </p>
             </div>
 
             <div data-aos="fade-up" data-aos-delay="120" class="lg:max-w-sm">
                 <div class="border border-newman-gold/30 bg-white p-5 shadow-sm shadow-newman-navy/5">
                     <p class="text-xs font-bold uppercase tracking-[0.24em] text-newman-gold">
-                        {{ __('Flexible Booking') }}
+                        {{ __('Chat on WhatsApp') }}
                     </p>
                     <p class="mt-3 text-sm leading-7 text-gray-600">
-                        {{ __('Select your vehicle when sending a booking request. Final details will be confirmed through WhatsApp.') }}
+                        {{ __('Share your route and group size. Newman will confirm which vehicle fits your group and luggage, along with the price and availability.') }}
                     </p>
                 </div>
             </div>
@@ -556,10 +580,13 @@
                         </div>
 
                         <a
-                            href="{{ route('custom-trip.create', ['vehicle' => $vehicle['name']]) }}"
-                            class="vehicle-cta mt-7 flex w-full items-center justify-center bg-newman-navy px-5 py-4 text-sm font-bold uppercase tracking-[0.14em] text-white transition duration-300"
+                            href="{{ $transportWhatsappUrl($vehicle['name']) }}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label="{{ __('Check price and availability via WhatsApp') }} – {{ $vehicle['name'] }}"
+                            class="vehicle-cta mt-7 flex w-full items-center justify-center bg-newman-navy px-5 py-4 text-center text-sm font-bold uppercase tracking-[0.14em] text-white transition duration-300"
                         >
-                            {{ __('Select') }} {{ $vehicle['name'] }}
+                            {{ __('Check price and availability via WhatsApp') }}
                         </a>
                     </div>
                 </article>
@@ -582,73 +609,42 @@
                         </div>
 
                         <p class="mt-8 text-xs font-bold uppercase tracking-[0.3em] text-newman-gold">
-                            {{ __('Custom Option') }}
+                            {{ __('Vehicle advice') }}
                         </p>
 
                         <h3 class="mt-4 text-3xl font-semibold leading-tight tracking-[-0.04em] sm:text-4xl">
-                            {{ __('Need another car?') }}
+                            {{ __('Need help choosing a vehicle?') }}
                         </h3>
 
                         <p class="mt-5 leading-8 text-white/65">
-                            {{ __('For bigger groups or special requests, choose another car option and tell us your group size. Newman Tour Bali will help recommend the suitable vehicle.') }}
+                            {{ __('Tell Newman how many people are traveling and what you need. We can suggest a suitable vehicle for your group.') }}
                         </p>
                     </div>
 
                     <div class="vehicle-custom-notes mt-8 space-y-3">
                         <div class="border border-white/10 bg-white/8 p-4">
                             <p class="text-sm font-semibold">{{ __('Bigger group') }}</p>
-                            <p class="mt-1 text-sm text-white/55">{{ __('For more than standard Hiace capacity.') }}</p>
+                            <p class="mt-1 text-sm text-white/55">{{ __('Ask about larger vehicles or using more than one vehicle.') }}</p>
                         </div>
 
                         <div class="border border-white/10 bg-white/8 p-4">
                             <p class="text-sm font-semibold">{{ __('Not sure what to choose') }}</p>
-                            <p class="mt-1 text-sm text-white/55">{{ __('Send your plan and let us recommend.') }}</p>
+                            <p class="mt-1 text-sm text-white/55">{{ __('Share your pickup point, destination, and any luggage needs.') }}</p>
                         </div>
                     </div>
 
                     <div class="mt-auto pt-8">
                         <a
-                            href="{{ route('custom-trip.create', ['vehicle' => 'Another Car']) }}"
-                            class="flex w-full items-center justify-center bg-newman-gold px-5 py-4 text-sm font-bold uppercase tracking-[0.14em] text-newman-navy transition duration-300 hover:-translate-y-1 hover:bg-white"
+                            href="{{ $transportRecommendationUrl }}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="flex w-full items-center justify-center bg-newman-gold px-5 py-4 text-center text-sm font-bold uppercase tracking-[0.14em] text-newman-navy transition duration-300 hover:-translate-y-1 hover:bg-white"
                         >
-                            {{ __('Select Another Car') }}
+                            {{ __('Help me choose a vehicle via WhatsApp') }}
                         </a>
-
-                        <p class="mt-4 text-center text-xs leading-6 text-white/45">
-                            {{ __('Final vehicle availability will be confirmed manually.') }}
-                        </p>
                     </div>
                 </div>
             </article>
-        </div>
-
-        <div data-aos="fade-up" class="mt-8 grid gap-4 border border-newman-gold/25 bg-white p-5 shadow-sm shadow-newman-navy/5 sm:p-6 lg:grid-cols-3">
-            <div>
-                <p class="text-xs font-bold uppercase tracking-[0.24em] text-newman-blue">
-                    {{ __('01 · Choose Tour') }}
-                </p>
-                <p class="mt-2 text-sm leading-6 text-gray-600">
-                    {{ __('Pick one of the Bali tour routes or request a custom destination list.') }}
-                </p>
-            </div>
-
-            <div>
-                <p class="text-xs font-bold uppercase tracking-[0.24em] text-newman-blue">
-                    {{ __('02 · Select Vehicle') }}
-                </p>
-                <p class="mt-2 text-sm leading-6 text-gray-600">
-                    {{ __('Choose Avanza, Hiace, another car, or let Newman recommend based on your group.') }}
-                </p>
-            </div>
-
-            <div>
-                <p class="text-xs font-bold uppercase tracking-[0.24em] text-newman-blue">
-                    {{ __('03 · Confirm Details') }}
-                </p>
-                <p class="mt-2 text-sm leading-6 text-gray-600">
-                    {{ __('Booking request will be confirmed manually through WhatsApp before the trip.') }}
-                </p>
-            </div>
         </div>
     </div>
 </section>
