@@ -70,7 +70,7 @@
                 ['Vehicle Preference', $vehicleText],
                 ['Suggested Fit', $suggestedVehicle],
                 ['Pickup Area', $customTripRequest->pickup_area ?: '—'],
-                ['Request Type', 'Custom Bali Private Tour'],
+                ['Request Type', $customTripRequest->selected_tour],
             ] as [$label, $value])
                 <div class="bg-newman-sand p-4">
                     <p class="text-xs font-bold uppercase tracking-[0.2em] text-newman-blue">{{ $label }}</p>
@@ -153,7 +153,7 @@
         <div class="border border-gray-100 bg-white p-5 shadow-sm shadow-newman-navy/5 sm:p-6">
             <p class="text-xs font-bold uppercase tracking-[0.3em] text-newman-gold">Flow Separation</p>
             <p class="mt-3 text-sm leading-7 text-gray-600">
-                This request belongs to the Custom Trip V2 flow. The selected vehicle is a preference only; the route, transport arrangement, availability, and quotation must be confirmed manually.
+                This request belongs to the Custom Trip. The selected vehicle is a preference only; the route, transport arrangement, availability, and quotation must be confirmed manually.
             </p>
         </div>
     </aside>

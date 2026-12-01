@@ -57,7 +57,7 @@ final class BookingConcurrencyTest extends TestCase
     private function worker(string $directory, string $mode): Process
     {
         $arguments = [PHP_BINARY];
-        if (PHP_OS_FAMILY === 'Windows') {
+        if (PHP_OS_FAMILY === 'Windows' && ! extension_loaded('pdo_sqlite')) {
             $arguments = [...$arguments, '-d', 'extension='.dirname(PHP_BINARY).'/ext/php_pdo_sqlite.dll'];
         }
 

@@ -95,12 +95,15 @@ final class LanguageSwitchingTest extends TestCase
     {
         $xml = simplexml_load_string(view('sitemap', ['tours' => collect()])->render());
         $urls = array_map(fn ($entry) => (string) $entry->loc, iterator_to_array($xml->url, false));
-        $this->assertCount(12, $urls);
+        $expectedUrlCount = 2 * (7 + count(config('destinations.places')));
+        $this->assertCount($expectedUrlCount, $urls);
         $this->assertContains(url('/about'), $urls);
         $this->assertContains(url('/id/about'), $urls);
         $this->assertContains(url('/id'), $urls);
+        $this->assertContains(url('/destinations'), $urls);
+        $this->assertContains(url('/id/destinations/ubud'), $urls);
         $xml->registerXPathNamespace('xhtml', 'http://www.w3.org/1999/xhtml');
-        $this->assertCount(12, $xml->xpath('//xhtml:link[@hreflang="id"]'));
+        $this->assertCount($expectedUrlCount, $xml->xpath('//xhtml:link[@hreflang="id"]'));
     }
 
     public function test_unsupported_locale_is_rejected(): void

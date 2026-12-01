@@ -170,11 +170,12 @@ final class TourVerifiedStatisticsTest extends TestCase
 
     private function createTour(array $overrides = []): TourPackage
     {
-        return TourPackage::query()->create(array_merge([
+        // Metrics fixtures exercise public rendering independently of publishing prerequisites.
+        return TourPackage::withoutEvents(fn () => TourPackage::query()->create(array_merge([
             'title' => 'Private East Bali Day',
             'slug' => 'private-east-bali-day-' . uniqid(),
             'status' => 'draft',
-        ], $overrides));
+        ], $overrides)));
     }
 
     private function createBooking(

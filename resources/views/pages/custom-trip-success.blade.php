@@ -145,13 +145,13 @@
                             <p
                                 class="text-xs font-bold uppercase tracking-[0.16em] text-newman-blue"
                             >
-                                {{ __('Trip Plan') }}
+                                {{ __($customTripRequest->message ? 'Trip Plan' : 'Selected Package') }}
                             </p>
 
                             <p
                                 class="mt-3 whitespace-pre-line break-words text-sm leading-7 text-newman-navy [overflow-wrap:anywhere]"
                             >
-                                {{ $customTripRequest->message }}
+                                {{ $customTripRequest->message ?: \App\Http\Middleware\SetLocale::text($customTripRequest->selected_tour) }}
                             </p>
                         </div>
 

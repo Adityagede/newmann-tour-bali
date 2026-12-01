@@ -4,6 +4,7 @@ return [
     'home' => 'Home',
     'about' => 'About',
     'tours' => 'Tours',
+    'destinations' => 'Destinations',
     'gallery' => 'Gallery',
     'contact' => 'Contact',
     'book_trip' => 'Book Your Trip',

@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Http\Middleware\SetLocale;
 use App\Http\Requests\SubmitCustomTripRequest;
 use App\Models\CustomTripRequest;
+use App\Models\TourPackage;
 use App\Services\BookingNotificationDispatcher;
 use App\Support\BookingAnalytics;
 use App\Support\BookingSubmission;
@@ -14,6 +16,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 final class CustomTripRequestController extends Controller
@@ -68,7 +71,25 @@ final class CustomTripRequestController extends Controller
             ? $requestedVehicle
             : 'Not sure, please recommend';
 
+        $destination = $request->query('destination');
+        $place = is_string($destination) ? (config('destinations.places')[$destination] ?? null) : null;
+
+        $packageTitles = TourPackage::query()
+            ->where('status', 'active')
+            ->orderBy('title')
+            ->pluck('title', 'id')
+            ->map(fn (string $title): string => SetLocale::text($title));
+        $defaultPackage = $place || $request->session()->hasOldInput('message') ? 'custom' : '';
+        $previousPackage = old('package_choice', $defaultPackage);
+        $previousPackage = is_int($previousPackage) ? (string) $previousPackage : $previousPackage;
+        $selectedPackage = is_string($previousPackage) && ($previousPackage === 'custom' || $packageTitles->has($previousPackage))
+            ? $previousPackage
+            : '';
+
         return view('pages.custom-trip', [
+            'initialMessage' => $place ? __('destinations.trip_note', ['place' => $place['name']]) : '',
+            'packageTitles' => $packageTitles,
+            'selectedPackage' => $selectedPackage,
             'submissionToken' => old('submission_token', (string) Str::uuid()),
             'vehicleOptions' => self::VEHICLE_OPTIONS,
             'vehicleRecommendations' => self::VEHICLE_RECOMMENDATIONS,
@@ -83,11 +104,23 @@ final class CustomTripRequestController extends Controller
         SubmitCustomTripRequest $request
     ): RedirectResponse {
         $validated = $request->validated();
+        if (($validated['package_choice'] ?? 'custom') === 'custom') {
+            // Keep the fingerprint compatible with existing Custom Trip submissions.
+            unset($validated['package_choice']);
+        }
         $submissionKey = $this->submissions->key($request, 'custom');
         $submissionHash = $this->submissions->fingerprint($validated);
         $customTripRequest = CustomTripRequest::query()->customOnly()->where('submission_key', $submissionKey)->first();
 
         if (! $customTripRequest) {
+            $package = null;
+            if (isset($validated['package_choice'])) {
+                $package = TourPackage::query()->where('status', 'active')->find($validated['package_choice'], ['title']);
+                if (! $package) {
+                    throw ValidationException::withMessages(['package_choice' => __('Please select an available package or Custom Trip.')]);
+                }
+            }
+
             try {
                 $customTripRequest = CustomTripRequest::query()->create([
                     'submission_key' => $submissionKey,
@@ -98,7 +131,7 @@ final class CustomTripRequestController extends Controller
                     'name' => $validated['name'],
                     'whatsapp' => $validated['whatsapp'],
                     'email' => $validated['email'] ?? null,
-                    'selected_tour' => 'Custom Bali Private Tour',
+                    'selected_tour' => $package?->title ?? 'Custom Bali Private Tour',
                     'trip_date' => $validated['trip_date'] ?? null,
                     'adult_count' => null,
                     'child_count' => null,
@@ -112,7 +145,7 @@ final class CustomTripRequestController extends Controller
                     'selected_vehicle' => $validated['selected_vehicle'],
                     'custom_vehicle' => $validated['custom_vehicle'] ?? null,
                     'pickup_area' => $validated['pickup_area'] ?? null,
-                    'message' => $validated['message'],
+                    'message' => $validated['message'] ?? null,
                     'status' => 'pending',
                 ]);
                 BookingAnalytics::rememberLead($request, $customTripRequest->booking_code, 'custom');

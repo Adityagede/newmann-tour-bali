@@ -74,8 +74,9 @@ final class NewCustomTripRequestNotification extends Notification
                 . ($this->customTripRequest->pickup_area ?: '-')
             )
             ->line(
-                'Trip Plan: '
-                . ($this->customTripRequest->message ?: '-')
+                $this->customTripRequest->message
+                    ? 'Trip Plan: '.$this->customTripRequest->message
+                    : 'Selected Package: '.$this->customTripRequest->selected_tour
             )
             ->action(
                 'View Custom Trip Request',

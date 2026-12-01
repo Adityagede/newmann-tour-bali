@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\AdminCustomTripRequestController;
 use App\Http\Controllers\Admin\AdminRatingController;
 use App\Http\Controllers\Admin\AdminTourPackageController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\DestinationController;
 use App\Http\Middleware\EnsureAdminIsLoggedIn;
 use App\Http\Controllers\TourController;
 use App\Http\Controllers\Admin\AdminGalleryMomentController;
@@ -68,6 +69,8 @@ Route::get('/about', function () {
 Route::get('/tours', [TourController::class, 'index'])->name('tours');
 
 Route::get('/tours/{slug}', [TourController::class, 'show'])->name('tours.detail');
+Route::get('/destinations', [DestinationController::class, 'index'])->name('destinations');
+Route::get('/destinations/{slug}', [DestinationController::class, 'show'])->name('destinations.detail');
 Route::post(
     '/tours/{slug}/availability',
     [TourController::class, 'availability']
@@ -159,8 +162,8 @@ Route::get(
 | Custom Trip Requests
 |--------------------------------------------------------------------------
 |
-| Published Tour Packages use the V2 flow above. This separate form only
-| handles custom itinerary enquiries and keeps the existing database table.
+| The public package pages use the V2 booking flow above. The navigation
+| form handles manually reviewed trip requests in the existing bookings table.
 |
 */
 Route::get(

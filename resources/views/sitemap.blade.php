@@ -1,7 +1,11 @@
 
 
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
-    @foreach (['/', '/about', '/tours', '/gallery', '/contact', '/custom-trip'] as $path)
+    @php
+        $destinationPaths = array_map(fn (string $slug): string => '/destinations/'.$slug, array_keys(config('destinations.places')));
+        $paths = array_merge(['/', '/about', '/tours', '/destinations', '/gallery', '/contact', '/custom-trip'], $destinationPaths);
+    @endphp
+    @foreach ($paths as $path)
         @foreach (['en', 'id'] as $locale)
             <url>
                 <loc>{{ \App\Http\Middleware\SetLocale::languageUrl(url($path), $locale) }}</loc>

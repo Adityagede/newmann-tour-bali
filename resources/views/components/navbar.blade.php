@@ -30,6 +30,11 @@
             ),
         ],
         [
+            'label' => __('navigation.destinations'),
+            'route' => 'destinations',
+            'active' => request()->routeIs('destinations', 'destinations.*'),
+        ],
+        [
             'label' => __('navigation.gallery'),
             'route' => 'gallery',
             'active' => request()->routeIs('gallery'),
@@ -119,7 +124,7 @@
                 </div>
             </a>
 
-            <div class="desktop-navigation hidden items-center gap-9 text-[12px] font-semibold uppercase tracking-[0.18em] text-white/80 lg:flex"
+            <div class="desktop-navigation hidden items-center gap-5 text-[12px] font-semibold uppercase tracking-[0.16em] text-white/80 lg:flex xl:gap-8"
                 aria-label="{{ __('navigation.primary_navigation') }}"
             >
                 @foreach ($navigationItems as $item)

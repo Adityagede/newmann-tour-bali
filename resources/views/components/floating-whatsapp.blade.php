@@ -100,6 +100,8 @@
         . $whatsappNumber
         . '?text='
         . urlencode($message);
+
+    $compactOnTablet = request()->routeIs('destinations', 'destinations.*');
 @endphp
 
 @if (! $hideFloatingWhatsapp && $whatsappNumber !== '')
@@ -514,7 +516,7 @@
                             hover:border-newman-gold
                             hover:shadow-[0_16px_40px_rgba(8,37,59,0.34)]
                             active:translate-y-0
-                            sm:px-5
+                            {{ $compactOnTablet ? 'lg:px-5' : 'sm:px-5' }}
                         "
                         aria-label="{{ __('Chat with Newman on WhatsApp') }}"
                     >
@@ -579,7 +581,7 @@
                                 font-bold
                                 uppercase
                                 tracking-[0.13em]
-                                sm:block
+                                {{ $compactOnTablet ? 'lg:block' : 'sm:block' }}
                             "
                         >
                             {{ __('Chat with Newman') }}

@@ -68,7 +68,7 @@
 
 <section
     x-data="{ activeCategory: 'all' }"
-    class="relative overflow-hidden bg-newman-sand/45 py-16 sm:py-20 lg:py-24"
+    class="relative overflow-hidden  py-16 sm:py-20 lg:py-24"
 >
     <div class="absolute inset-0 opacity-[0.05]">
         <div class="h-full w-full bali-pattern"></div>

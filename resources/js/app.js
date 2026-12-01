@@ -1,5 +1,4 @@
 import Alpine from 'alpinejs';
-import './homepage-promotion.js';
 
 import AOS from 'aos';
 import 'aos/dist/aos.css';
@@ -8,6 +7,37 @@ import 'swiper/css';
 import 'swiper/css/navigation';
 import 'swiper/css/pagination';
 import 'swiper/css/effect-fade';
+
+const promotion = document.querySelector('[data-homepage-promotion]');
+
+if (promotion && !window.location.hash) {
+    const sessionKey = 'newman.homepage-promotion.seen';
+
+    const showPromotion = () => {
+        try {
+            if (window.sessionStorage.getItem(sessionKey)) return;
+            window.sessionStorage.setItem(sessionKey, '1');
+        } catch {
+            // Keep browsing uninterrupted if the browser blocks session storage.
+            return;
+        }
+
+        promotion.hidden = false;
+    };
+
+    promotion.querySelector('[data-promotion-close]').addEventListener('click', () => {
+        promotion.hidden = true;
+    });
+
+    window.setTimeout(() => {
+        if (document.querySelector('[data-analytics-consent-panel]')) {
+            window.addEventListener('analytics-consent-dismissed', showPromotion, { once: true });
+            return;
+        }
+
+        showPromotion();
+    }, 1800);
+}
 
 window.Alpine = Alpine;
 // Dynamic UI labels use the same Laravel dictionary as Blade.
@@ -36,14 +66,10 @@ try {
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
-    const swiperSelector = [
-        '.hero-swiper',
-        '.tour-swiper',
-        '.review-swiper',
-        '.tour-detail-swiper',
-    ].join(',');
+    const heroSwiperEl = document.querySelector('.hero-swiper');
+    const reviewSwiperEl = document.querySelector('#reviews .review-swiper');
 
-    if (!document.querySelector(swiperSelector)) {
+    if (!heroSwiperEl && !reviewSwiperEl) {
         return;
     }
 
@@ -65,8 +91,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         console.error('Swiper initialization failed:', error);
         return;
     }
-
-    const heroSwiperEl = document.querySelector('.hero-swiper');
 
     if (heroSwiperEl) {
         const heroSwiper = new Swiper(heroSwiperEl, {
@@ -121,40 +145,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             activeSlide.classList.add('is-hero-active');
         }
     }
-
-    const tourSwiperEl = document.querySelector('.tour-swiper');
-
-    if (tourSwiperEl) {
-        new Swiper(tourSwiperEl, {
-            modules: [Navigation, Pagination, Autoplay],
-            slidesPerView: 1.12,
-            spaceBetween: 18,
-            loop: true,
-            speed: 850,
-            autoplay: {
-                delay: 3600,
-                disableOnInteraction: false,
-            },
-            pagination: {
-                el: '.tour-pagination',
-                clickable: true,
-            },
-            navigation: {
-                nextEl: '.tour-next',
-                prevEl: '.tour-prev',
-            },
-            breakpoints: {
-                768: {
-                    slidesPerView: 2.1,
-                },
-                1024: {
-                    slidesPerView: 3,
-                },
-            },
-        });
-    }
-
-    const reviewSwiperEl = document.querySelector('#reviews .review-swiper');
 
 if (reviewSwiperEl) {
     const reviewSwiper = new Swiper(reviewSwiperEl, {
@@ -311,44 +301,6 @@ if (reviewSwiperEl) {
         updateReviewAutoplay();
     });
     updateReviewHeight();
-}
-
-const tourDetailSwiperEl = document.querySelector('.tour-detail-swiper');
-
-if (tourDetailSwiperEl) {
-    new Swiper(tourDetailSwiperEl, {
-        modules: [Navigation, Pagination, Autoplay],
-        slidesPerView: 1.12,
-        spaceBetween: 16,
-        loop: true,
-        speed: 850,
-        autoplay: {
-            delay: 3600,
-            disableOnInteraction: false,
-        },
-        pagination: {
-            el: '.tour-detail-pagination',
-            clickable: true,
-        },
-        navigation: {
-            nextEl: '.tour-detail-next',
-            prevEl: '.tour-detail-prev',
-        },
-        breakpoints: {
-            640: {
-                slidesPerView: 1.6,
-                spaceBetween: 18,
-            },
-            768: {
-                slidesPerView: 2.2,
-                spaceBetween: 20,
-            },
-            1180: {
-                slidesPerView: 3,
-                spaceBetween: 22,
-            },
-        },
-    });
 }
 });
 

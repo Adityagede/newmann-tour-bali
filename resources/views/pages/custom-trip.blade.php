@@ -6,6 +6,7 @@
 
 @section('content')
 @php
+    $tripMessage = old('message', $initialMessage ?? '') ?? '';
     $initialVehicle = old(
         'selected_vehicle',
         $selectedVehicle ?? 'Not sure, please recommend'
@@ -15,6 +16,7 @@
         'trip_date',
         'people_count',
         'pickup_area',
+        'package_choice',
         'message',
     ];
 
@@ -144,12 +146,14 @@
 
 <section
     x-data="{
+        packageChoice: @js($selectedPackage),
+        packageTitles: @js($packageTitles),
         step: @js($initialStep),
         submitting: false,
         tripDate: @js(old('trip_date', '')),
         peopleCount: @js(old('people_count', '')),
         pickupArea: @js(old('pickup_area', '')),
-        message: @js(old('message', '')),
+        message: @js($tripMessage),
         vehicle: @js($initialVehicle),
         customVehicle: @js(old('custom_vehicle', '')),
         name: @js(old('name', '')),
@@ -313,7 +317,7 @@
 >
     <div class="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-newman-gold/30 to-transparent"></div>
 
-    <div x-ref="formTop" class="scroll-mt-28"></div>
+    <div id="trip-form" x-ref="formTop" class="scroll-mt-28"></div>
 
    <div
     class="custom-trip-layout mx-auto grid w-[calc(100%-2rem)] min-w-0 max-w-7xl gap-8 sm:w-[92%] lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start"
@@ -467,11 +471,39 @@
                     </div>
 
                     <div class="mt-5">
-                        <label class="text-sm font-semibold text-newman-navy">
+                        <label for="booking-package" class="text-sm font-semibold text-newman-navy">
+                            {{ __('Select Package') }}
+                        </label>
+                        <select
+                            id="booking-package"
+                            name="package_choice"
+                            x-model="packageChoice"
+                            required
+                            class="booking-input booking-select mt-2 pr-10!"
+                        >
+                            <option value="" disabled @selected($selectedPackage === '')>{{ __('Choose a package or Custom Trip') }}</option>
+                            <option value="custom" @selected($selectedPackage === 'custom')>{{ __('Custom Trip') }}</option>
+                            @if ($packageTitles->isNotEmpty())
+                                <optgroup label="{{ __('Tour Packages') }}">
+                                    @foreach ($packageTitles as $packageId => $packageTitle)
+                                        <option value="{{ $packageId }}" @selected($selectedPackage === (string) $packageId)>{{ $packageTitle }}</option>
+                                    @endforeach
+                                </optgroup>
+                            @endif
+                        </select>
+                        @error('package_choice')
+                            <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div class="mt-5" x-show="packageChoice === 'custom'" x-cloak>
+                        <label for="trip-preferences" class="text-sm font-semibold text-newman-navy">
                             {{ __('Destination List & Trip Preferences') }}
                         </label>
                         <textarea
+                            id="trip-preferences"
                             x-model="message"
+                            :disabled="packageChoice !== 'custom'"
                             name="message"
                             rows="7"
                             required
@@ -479,7 +511,7 @@
                             maxlength="1200"
                             class="booking-input mt-2 resize-none"
                             placeholder="{{ __('Example: Ubud rice terrace, temple, waterfall, local lunch, relaxed pace, and enough time for photos.') }}"
-                        >{{ old('message') }}</textarea>
+                        >{{ $tripMessage }}</textarea>
                         <div class="mt-2 flex items-start justify-between gap-4 text-xs text-gray-400">
                             <p>{{ __('Include destinations, pace, luggage, child seats, accessibility, or another special request.') }}</p>
                             <p class="shrink-0"><span x-text="message.length"></span>/1200</p>
@@ -732,13 +764,14 @@
     </div>
 
     <div class="min-w-0 overflow-hidden bg-newman-sand p-4 sm:col-span-2 sm:p-5">
-        <p class="text-xs font-bold uppercase tracking-[0.16em] text-newman-blue">
-            {{ __('Trip Plan') }}
-        </p>
+        <p
+            class="text-xs font-bold uppercase tracking-[0.16em] text-newman-blue"
+            x-text="packageChoice === 'custom' ? @js(__('Trip Plan')) : @js(__('Selected Package'))"
+        ></p>
 
         <p
             class="mt-2 whitespace-pre-line break-words text-sm leading-7 text-newman-navy [overflow-wrap:anywhere]"
-            x-text="message"
+            x-text="packageChoice === 'custom' ? message : packageTitles[packageChoice]"
         ></p>
     </div>
 

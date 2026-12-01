@@ -1,5 +1,99 @@
 @import "tailwindcss";
 
+/* DESTINATIONS */
+.destination-detail-heading {
+    text-shadow: 0 2px 18px rgb(7 30 51 / 56%);
+}
+
+.destination-filter-bar {
+    box-shadow: 0 10px 30px rgb(7 30 51 / 9%);
+}
+
+.destination-card {
+    box-shadow: 0 12px 24px rgb(7 30 51 / 12%);
+}
+
+.destination-plan {
+    background-image: radial-gradient(ellipse at 50% 5%, rgb(213 168 90 / 14%), transparent 65%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .destination-hero-photo {
+        animation: destination-photo-settle 1.15s cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
+    }
+
+    .destination-hero-enter {
+        animation: destination-hero-enter 620ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+    }
+
+    .destination-detail-heading {
+        animation-delay: 70ms;
+    }
+
+    .destination-intro {
+        animation-delay: 130ms;
+    }
+
+    .destination-card {
+        transition: transform 260ms ease, box-shadow 260ms ease;
+    }
+
+    .destination-card-image {
+        transition: transform 520ms cubic-bezier(0.2, 0.7, 0.3, 1);
+    }
+
+    @media (hover: hover) {
+        .destination-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 18px 36px rgb(7 30 51 / 19%);
+        }
+
+        .destination-card:hover .destination-card-image {
+            transform: scale(1.045);
+        }
+    }
+
+    html.aos-initialized .destination-reveal[data-aos="fade-up"]:not(.aos-animate) {
+        transform: translateY(16px);
+    }
+}
+
+html:not(.aos-initialized) .destination-reveal[data-aos] {
+    opacity: 1;
+    transform: none;
+    animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html:has(.destination-catalog-hero, .destination-detail-hero) {
+        scroll-behavior: auto;
+    }
+
+    .destination-reveal[data-aos] {
+        opacity: 1 !important;
+        transform: none !important;
+        transition: none !important;
+    }
+}
+
+@keyframes destination-photo-settle {
+    from { transform: scale(1.045); }
+    to { transform: scale(1); }
+}
+
+@keyframes destination-hero-enter {
+    from {
+        opacity: 0.6;
+        transform: translateY(12px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+
 @theme {
     --color-newman-blue: #0B4D8C;
     --color-newman-navy: #071E33;
@@ -217,12 +311,6 @@ html:not(.aos-initialized) [data-aos] {
         font-size: 1rem;
     }
 
-    .mobile-language-section {
-        margin-top: 0.75rem;
-        padding-top: 0.75rem;
-        padding-bottom: 0.75rem;
-    }
-
     .mobile-nav-utility {
         margin-top: 0.875rem;
         padding: 1rem;
@@ -240,16 +328,51 @@ html:not(.aos-initialized) [data-aos] {
     }
 }
 
-.mobile-menu-arrow {
-    position: relative;
-    z-index: 1;
-    color: #d9aa55;
-    transition: transform 0.3s ease;
-}
+@media (max-width: 390px) and (max-height: 720px) {
+    .mobile-nav-scroll {
+        padding-top: 0.5rem;
+        padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    }
 
-.mobile-menu-link:hover .mobile-menu-arrow,
-.mobile-menu-link.is-active .mobile-menu-arrow {
-    transform: translateX(0.3rem);
+    .mobile-nav-scroll > .grid {
+        gap: 0.0625rem;
+    }
+
+    .mobile-menu-link {
+        min-height: 2.75rem;
+        padding-block: 0.375rem;
+        line-height: 1.25rem;
+    }
+
+    .mobile-nav-scroll > [aria-label] {
+        margin-top: 0.5rem;
+        padding-top: 0.5rem;
+    }
+
+    .mobile-nav-scroll > [aria-label] > p {
+        margin-bottom: 0.375rem;
+    }
+
+    .mobile-nav-scroll > [aria-label] button {
+        padding-inline: 0.5rem;
+    }
+
+    .mobile-nav-utility {
+        margin-top: 0.625rem;
+        padding: 0.5rem;
+    }
+
+    .mobile-nav-utility p + p {
+        font-size: 0.8125rem;
+        line-height: 1.125rem;
+    }
+
+    .mobile-nav-utility a {
+        min-height: 2.75rem;
+        margin-top: 0.5rem;
+        padding-block: 0.5rem;
+        font-size: 0.8125rem;
+    }
 }
 
 @keyframes active-nav-flow {
@@ -482,27 +605,6 @@ html:not(.aos-initialized) [data-aos] {
     border-color: rgba(213, 168, 90, 0.92);
 }
 
-.scroll-line {
-    animation: scrollLine 1.8s ease-in-out infinite;
-}
-
-@keyframes scrollLine {
-    0% {
-        transform: translateY(-12px);
-        opacity: 0;
-    }
-
-    40% {
-        opacity: 1;
-    }
-
-    100% {
-        transform: translateY(18px);
-        opacity: 0;
-    }
-}
-
-
 .tour-card {
     position: relative;
     transform: translateY(0) translateZ(0);
@@ -532,91 +634,10 @@ html:not(.aos-initialized) [data-aos] {
     border-color: rgba(213, 168, 90, 0.26);
 }
 
-.tour-card-image {
-    transform: scale(1.015);
-    transition:
-        transform 1.1s cubic-bezier(0.22, 1, 0.36, 1),
-        filter 0.7s ease;
-    will-change: transform;
-}
-
-.tour-card:hover .tour-card-image {
-    transform: scale(1.09);
-    filter: saturate(1.06) contrast(1.03);
-}
-
-.tour-card-overlay {
-    opacity: 0.7;
-    transition: opacity 0.6s ease;
-}
-
-.tour-card:hover .tour-card-overlay {
-    opacity: 1;
-}
-
-.tour-card-badge {
-    transform: translateY(0);
-    transition:
-        transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-        background 0.35s ease,
-        color 0.35s ease;
-}
-
-.tour-card:hover .tour-card-badge {
-    transform: translateY(-3px);
-    background: #D5A85A;
-    color: #071E33;
-}
-
-.tour-save-btn {
-    transform: scale(1) rotate(0deg);
-    transition:
-        transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
-        background 0.35s ease,
-        color 0.35s ease;
-}
-
-.tour-save-btn:hover {
-    transform: scale(1.08) rotate(-5deg);
-}
-
-.tour-card-title {
-    transition: color 0.35s ease;
-}
-
-.tour-card:hover .tour-card-title {
-    color: #0B4D8C;
-}
-
-.tour-card-cta {
-    position: relative;
-    overflow: hidden;
-    isolation: isolate;
-}
-
-.tour-card-cta::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background: #0B4D8C;
-    transform: translateX(-100%);
-    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.tour-card-cta:hover::before {
-    transform: translateX(0);
-}
-
 @media (hover: none) {
     .tour-card:hover {
         transform: none;
         box-shadow: none;
-    }
-
-    .tour-card:hover .tour-card-image {
-        transform: scale(1.015);
-        filter: none;
     }
 }
 
@@ -1299,19 +1320,6 @@ html:not(.aos-initialized) [data-aos] {
     filter: saturate(1.06) contrast(1.03);
 }
 
-.guest-gallery-caption {
-    transform: translateY(8px);
-    opacity: 0;
-    transition:
-        transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 0.45s ease;
-}
-
-.guest-gallery-card:hover .guest-gallery-caption {
-    transform: translateY(0);
-    opacity: 1;
-}
-
 .guest-gallery-tag {
     transition:
         transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
@@ -1335,231 +1343,10 @@ html:not(.aos-initialized) [data-aos] {
         transform: scale(1.02);
         filter: none;
     }
-
-    .guest-gallery-caption {
-        transform: translateY(0);
-        opacity: 1;
-    }
 }
 
 
-.footer-link {
-    position: relative;
-    width: fit-content;
-    transition: color 0.35s ease, transform 0.35s ease;
-}
-
-.footer-link::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    bottom: -5px;
-    width: 0;
-    height: 1px;
-    background: #D5A85A;
-    transition: width 0.35s ease;
-}
-
-.footer-link:hover {
-    color: #D5A85A;
-    transform: translateX(4px);
-}
-
-.footer-link:hover::after {
-    width: 100%;
-}
-
-.footer-photo {
-    transform: scale(1.02);
-    transition:
-        transform 1s cubic-bezier(0.22, 1, 0.36, 1),
-        filter 0.7s ease;
-}
-
-.footer-photo-wrap:hover .footer-photo {
-    transform: scale(1.08);
-    filter: saturate(1.05) contrast(1.03);
-}
-
-.footer-chip {
-    transition:
-        transform 0.35s ease,
-        background 0.35s ease,
-        color 0.35s ease,
-        border-color 0.35s ease;
-}
-
-.footer-chip:hover {
-    transform: translateY(-3px);
-    background: #D5A85A;
-    color: #071E33;
-    border-color: #D5A85A;
-}
-
-
-
-/*bagian detail tour */
-.detail-gallery-card {
-    overflow: hidden;
-    transform: translateY(0) translateZ(0);
-    transition:
-        transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
-        box-shadow 0.55s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.detail-gallery-card:hover {
-    transform: translateY(-6px) translateZ(0);
-    box-shadow: 0 24px 60px rgba(7, 30, 51, 0.12);
-}
-
-.detail-gallery-img {
-    transform: scale(1.02);
-    transition:
-        transform 1s cubic-bezier(0.22, 1, 0.36, 1),
-        filter 0.7s ease;
-}
-
-.detail-gallery-card:hover .detail-gallery-img {
-    transform: scale(1.08);
-    filter: saturate(1.05) contrast(1.03);
-}
-
-.itinerary-line {
-    background: linear-gradient(180deg, #D5A85A, rgba(213, 168, 90, 0.05));
-}
-
-.detail-nav-btn {
-    transition:
-        transform 0.35s ease,
-        background 0.35s ease,
-        color 0.35s ease,
-        border-color 0.35s ease;
-}
-
-.detail-nav-btn:hover {
-    transform: translateY(-3px);
-    background: #D5A85A;
-    color: #071E33;
-    border-color: #D5A85A;
-}
-
-@media (hover: none) {
-    .detail-gallery-card:hover {
-        transform: none;
-        box-shadow: none;
-    }
-
-    .detail-gallery-card:hover .detail-gallery-img {
-        transform: scale(1.02);
-        filter: none;
-    }
-}
-
-
-
-/*bagian page gallery*/
-.full-gallery-card {
-    position: relative;
-    overflow: hidden;
-    transform: translateY(0) translateZ(0);
-    transition:
-        transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
-        box-shadow 0.55s cubic-bezier(0.22, 1, 0.36, 1),
-        border-color 0.35s ease;
-}
-
-.full-gallery-card:hover {
-    transform: translateY(-8px) translateZ(0);
-    box-shadow: 0 28px 70px rgba(7, 30, 51, 0.13);
-    border-color: rgba(213, 168, 90, 0.35);
-}
-
-.full-gallery-image {
-    transform: scale(1.02);
-    transition:
-        transform 1.1s cubic-bezier(0.22, 1, 0.36, 1),
-        filter 0.7s ease;
-}
-
-.full-gallery-card:hover .full-gallery-image {
-    transform: scale(1.08);
-    filter: saturate(1.06) contrast(1.03);
-}
-
-.full-gallery-caption {
-    transform: translateY(8px);
-    opacity: 0;
-    transition:
-        transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 0.45s ease;
-}
-
-.full-gallery-card:hover .full-gallery-caption {
-    transform: translateY(0);
-    opacity: 1;
-}
-
-.gallery-filter-btn {
-    transition:
-        transform 0.35s ease,
-        background 0.35s ease,
-        color 0.35s ease,
-        border-color 0.35s ease;
-}
-
-.gallery-filter-btn:hover {
-    transform: translateY(-3px);
-}
-
-@media (hover: none) {
-    .full-gallery-card:hover {
-        transform: none;
-        box-shadow: none;
-    }
-
-    .full-gallery-card:hover .full-gallery-image {
-        transform: scale(1.02);
-        filter: none;
-    }
-
-    .full-gallery-caption {
-        transform: translateY(0);
-        opacity: 1;
-    }
-}
-
-.gallery-frame {
-    position: relative;
-    min-height: 320px;
-    background: #071E33;
-}
-
-.gallery-frame-large {
-    min-height: 520px;
-}
-
-@media (min-width: 640px) {
-    .gallery-frame-large {
-        min-height: 620px;
-    }
-}
-
-
-/*bbagian booking*/
-.booking-card {
-    transform: translateY(0) translateZ(0);
-    transition:
-        transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
-        box-shadow 0.55s cubic-bezier(0.22, 1, 0.36, 1),
-        border-color 0.35s ease;
-}
-
-.booking-card:hover {
-    transform: translateY(-6px) translateZ(0);
-    box-shadow: 0 26px 70px rgba(7, 30, 51, 0.11);
-    border-color: rgba(213, 168, 90, 0.35);
-}
-
+/* Booking form controls */
 .booking-input {
     width: 100%;
     border: 1px solid rgba(7, 30, 51, 0.12);
@@ -1589,77 +1376,6 @@ html:not(.aos-initialized) [data-aos] {
     background-size: 5px 5px, 5px 5px;
     background-repeat: no-repeat;
 }
-
-.booking-step-line {
-    background: linear-gradient(180deg, #D5A85A, rgba(213, 168, 90, 0));
-}
-
-@media (hover: none) {
-    .booking-card:hover {
-        transform: none;
-        box-shadow: none;
-    }
-}
-
-
-/*bagian page about*/
-.about-photo-card {
-    position: relative;
-    overflow: hidden;
-    transform: translateY(0) translateZ(0);
-    transition:
-        transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
-        box-shadow 0.55s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.about-photo-card:hover {
-    transform: translateY(-8px) translateZ(0);
-    box-shadow: 0 28px 70px rgba(7, 30, 51, 0.12);
-}
-
-.about-photo {
-    transform: scale(1.02);
-    transition:
-        transform 1.1s cubic-bezier(0.22, 1, 0.36, 1),
-        filter 0.7s ease;
-}
-
-.about-photo-card:hover .about-photo {
-    transform: scale(1.08);
-    filter: saturate(1.05) contrast(1.03);
-}
-
-.about-story-card {
-    transform: translateY(0) translateZ(0);
-    transition:
-        transform 0.5s cubic-bezier(0.22, 1, 0.36, 1),
-        box-shadow 0.5s cubic-bezier(0.22, 1, 0.36, 1),
-        border-color 0.35s ease;
-}
-
-.about-story-card:hover {
-    transform: translateY(-6px) translateZ(0);
-    box-shadow: 0 24px 65px rgba(7, 30, 51, 0.10);
-    border-color: rgba(213, 168, 90, 0.35);
-}
-
-.about-line {
-    background: linear-gradient(180deg, #D5A85A, rgba(213, 168, 90, 0));
-}
-
-@media (hover: none) {
-    .about-photo-card:hover,
-    .about-story-card:hover {
-        transform: none;
-        box-shadow: none;
-    }
-
-    .about-photo-card:hover .about-photo {
-        transform: scale(1.02);
-        filter: none;
-    }
-}
-
 
 /*bagian page contact*/
 .contact-card {

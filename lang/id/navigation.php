@@ -4,6 +4,7 @@ return [
     'home' => 'Beranda',
     'about' => 'Tentang',
     'tours' => 'Tur',
+    'destinations' => 'Destinasi',
     'gallery' => 'Galeri',
     'contact' => 'Kontak',
     'book_trip' => 'Pesan Perjalanan',

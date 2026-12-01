@@ -59,6 +59,7 @@
 
     <div class="relative mx-auto w-[calc(100%-2rem)] max-w-7xl sm:w-[92%]">
         {{-- Main footer invitation --}}
+        @unless (request()->routeIs('destinations', 'destinations.*'))
         <div class="footer-invitation border-b border-white/10 py-14 sm:py-16 lg:py-20">
             <div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
                 <div class="max-w-3xl">
@@ -92,6 +93,7 @@
                 </div>
             </div>
         </div>
+        @endunless
 
         {{-- Footer navigation --}}
         <div class="footer-navigation py-12 sm:py-14 lg:py-16">
@@ -467,6 +469,8 @@
                 </div>
             </div>
         </div>
+
+        @stack('footer_photo_credits')
 
         {{-- Bottom --}}
         <div class="border-t border-white/10 py-6">

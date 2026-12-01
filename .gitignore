@@ -39,6 +39,7 @@ composer.phar
 /auth.json
 /.composer/
 composer-auth.json
+/.aws/
 
 
 # ---------------------------------------------------------
@@ -210,6 +211,13 @@ $RECYCLE.BIN/
 # Local development tools
 # ---------------------------------------------------------
 
+# Screenshots and references shared for local review.
+/ask/
+/codex-ui-rejected.patch
+/project-inventory.csv
+/project-tree.txt
+/app/Http/Controllers/TourController-backup.txt
+/app/Support/TourViewData.txt
 /.fleet/
 /.history/
 /.nova/

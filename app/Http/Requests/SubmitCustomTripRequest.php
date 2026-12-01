@@ -54,7 +54,13 @@ final class SubmitCustomTripRequest extends FormRequest
                 'string',
                 'max:180',
             ],
+            'package_choice' => [
+                'sometimes',
+                'required',
+                Rule::when($this->input('package_choice') !== 'custom', ['integer', 'min:1']),
+            ],
             'message' => [
+                Rule::excludeIf($this->input('package_choice', 'custom') !== 'custom'),
                 'required',
                 'string',
                 'min:20',
@@ -96,6 +102,7 @@ final class SubmitCustomTripRequest extends FormRequest
         return [
             'people_count.required' => __('Please enter the number of guests.'),
             'people_count.min' => __('The group must contain at least one guest.'),
+            'package_choice.*' => __('Please select an available package or Custom Trip.'),
             'message.required' => __('Please describe the destinations or trip plan you want.'),
             'message.min' => __('Please add a little more detail to the trip plan.'),
             'selected_vehicle.required' => __('Please choose a vehicle preference or ask Newman to recommend one.'),
