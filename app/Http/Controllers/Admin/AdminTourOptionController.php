@@ -67,8 +67,7 @@ final class AdminTourOptionController extends Controller
         $validated = $request->validated();
 
         /*
-         * Option baru belum mempunyai prices,
-         * schedules, dan included items.
+         * Option baru belum mempunyai prices dan included items.
          */
         if ($validated['status'] === 'active') {
             return back()
@@ -76,7 +75,7 @@ final class AdminTourOptionController extends Controller
                 ->withErrors([
                     'status' =>
                         'Create the option as Draft first. '
-                        . 'Add participant prices, schedules, '
+                        . 'Add participant prices '
                         . 'and inclusions before activating it.',
                 ]);
         }
@@ -552,15 +551,6 @@ final class AdminTourOptionController extends Controller
         ) {
             $errors[] =
                 'Add at least one allowed participant price.';
-        }
-
-        if (
-            !$tourOption
-                ->activeSchedules()
-                ->exists()
-        ) {
-            $errors[] =
-                'Add at least one active operating schedule.';
         }
 
         if (

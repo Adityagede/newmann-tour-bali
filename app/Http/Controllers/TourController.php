@@ -962,6 +962,7 @@ private function durationLabel(
             ->options()
             ->where('status', 'active')
             ->with([
+                'prices',
                 'items' => fn ($query) =>
                     $query
                         ->where('is_active', true)
@@ -973,25 +974,11 @@ private function durationLabel(
             ->orderBy('id')
             ->get();
 
-        $languages = $activeOptions
-            ->flatMap(function ($option): array {
-                $languages = $option->languages;
+        $defaultOption = $activeOptions
+            ->firstWhere('is_default', true)
+            ?? $activeOptions->first();
 
-                if (is_string($languages)) {
-                    $decoded = json_decode(
-                        $languages,
-                        true
-                    );
-
-                    $languages = is_array($decoded)
-                        ? $decoded
-                        : [];
-                }
-
-                return is_array($languages)
-                    ? $languages
-                    : [];
-            })
+        $languages = collect($defaultOption?->languages ?? [])
             ->filter(
                 fn (mixed $language): bool =>
                     is_string($language)
@@ -1007,10 +994,6 @@ private function durationLabel(
             )
             ->values()
             ->all();
-
-        $defaultOption = $activeOptions
-            ->firstWhere('is_default', true)
-            ?? $activeOptions->first();
 
         $includedItems = $defaultOption
             ? $defaultOption->items
@@ -1032,6 +1015,7 @@ private function durationLabel(
 
         return array_merge($tour, [
             'available_languages' => $languages,
+            'booking_participant_types' => $defaultOption?->prices->where('is_allowed', true)->pluck('participant_type')->all() ?? [],
             'pickup_details' => trim((string) $defaultOption?->pickup_label),
             'booking_min_guests' => max(
                 1,

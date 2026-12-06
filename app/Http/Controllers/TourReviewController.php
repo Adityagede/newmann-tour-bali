@@ -10,6 +10,7 @@ use App\Models\TourPackage;
 use App\Services\TourAvailabilityService;
 use App\Services\TourPricingService;
 use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -27,7 +28,7 @@ final class TourReviewController extends Controller
     public function store(
         ReviewTourSelectionRequest $request,
         string $slug
-    ): RedirectResponse {
+    ): RedirectResponse|JsonResponse {
         $tourPackage = TourPackage::query()
             ->where('slug', $slug)
             ->where('status', 'active')
@@ -59,7 +60,7 @@ final class TourReviewController extends Controller
     public function previewStore(
         ReviewTourSelectionRequest $request,
         TourPackage $tourPackage
-    ): RedirectResponse {
+    ): RedirectResponse|JsonResponse {
         return $this->storeReview(
             $request,
             $tourPackage,
@@ -82,8 +83,9 @@ final class TourReviewController extends Controller
         ReviewTourSelectionRequest $request,
         TourPackage $tourPackage,
         bool $isPreview
-    ): RedirectResponse {
+    ): RedirectResponse|JsonResponse {
         $validated = $request->validated();
+        $inline = $request->boolean('inline_booking');
 
         $participants = [
             'adult' => (int) $validated['adults'],
@@ -92,24 +94,22 @@ final class TourReviewController extends Controller
         ];
 
         $tourOption = TourOption::query()
-            ->whereKey(
-                $validated['tour_option_id']
-            )
+            ->when(! $inline, fn ($query) => $query->whereKey($validated['tour_option_id']))
             ->where(
                 'tour_package_id',
                 $tourPackage->id
             )
             ->where('status', 'active')
-            ->with([
-                'items' => fn ($query) =>
-                    $query
-                        ->where('is_active', true)
-                        ->orderBy('sort_order')
-                        ->orderBy('id'),
-            ])
+            ->orderByDesc('is_default')
+            ->orderBy('sort_order')
+            ->orderBy('id')
             ->first();
 
         if (!$tourOption) {
+            if ($inline) {
+                return $this->inlineError($request, $tourPackage, $isPreview, __('This tour is not accepting booking requests right now.'));
+            }
+
             return back()
                 ->withInput()
                 ->withErrors([
@@ -118,86 +118,41 @@ final class TourReviewController extends Controller
                 ]);
         }
 
-        /*
-         * Admin Preview boleh memeriksa produk Draft,
-         * tetapi perubahan status hanya terjadi pada clone.
-         */
-        $availabilityTour = $tourPackage;
+        $startingTime = null;
+        $transportRecommendation = null;
+        if (! $inline) {
+            $availabilityTour = $tourPackage;
+            if ($isPreview) {
+                $availabilityTour = clone $tourPackage;
+                $availabilityTour->unsetRelations();
+                $availabilityTour->status = 'active';
+            }
 
-        if ($isPreview) {
-            $availabilityTour =
-                clone $tourPackage;
-
-            $availabilityTour
-                ->unsetRelations();
-
-            $availabilityTour->setAttribute(
-                'status',
-                'active'
-            );
-        }
-
-        try {
-            $availability =
-                $this->availabilityService->check(
-                    $availabilityTour,
-                    $validated['travel_date'],
-                    $participants,
-                    $validated['language']
+            try {
+                $availability = $this->availabilityService->check(
+                    $availabilityTour, $validated['travel_date'], $participants, $validated['language']
                 );
-        } catch (Throwable $exception) {
-            return back()
-                ->withInput()
-                ->withErrors([
-                    'selection' =>
-                        $exception->getMessage(),
+            } catch (Throwable $exception) {
+                return back()->withInput()->withErrors(['selection' => $exception->getMessage()]);
+            }
+
+            $matchedOption = collect($availability['available_options'] ?? $availability['options'] ?? [])
+                ->first(fn ($option) => $this->extractOptionId($option) === $tourOption->id);
+
+            if ($matchedOption === null) {
+                return back()->withInput()->withErrors([
+                    'selection' => __('This Tour Option is no longer available for the selected date and participants.'),
                 ]);
-        }
+            }
 
-        $availableOptions =
-            $availability['available_options']
-            ?? $availability['options']
-            ?? [];
-
-        $matchedOption = collect(
-            is_array($availableOptions)
-                ? $availableOptions
-                : []
-        )->first(
-            fn (mixed $rawOption): bool =>
-                $this->extractOptionId(
-                    $rawOption
-                ) === $tourOption->id
-        );
-
-        if ($matchedOption === null) {
-            return back()
-                ->withInput()
-                ->withErrors([
-                    'selection' =>
-                        __('This Tour Option is no longer available for the selected date and participants.'),
+            $startingTime = $validated['starting_time'];
+            if (! in_array($startingTime, $this->extractStartingTimes($matchedOption), true)) {
+                return back()->withInput()->withErrors([
+                    'starting_time' => __('The selected starting time is no longer available.'),
                 ]);
-        }
+            }
 
-        $availableTimes =
-            $this->extractStartingTimes(
-                $matchedOption
-            );
-
-        if (
-            $availableTimes !== []
-            && !in_array(
-                $validated['starting_time'],
-                $availableTimes,
-                true
-            )
-        ) {
-            return back()
-                ->withInput()
-                ->withErrors([
-                    'starting_time' =>
-                        __('The selected starting time is no longer available.'),
-                ]);
+            $transportRecommendation = $availability['recommended_transport'] ?? null;
         }
 
         $travelMoment = Carbon::createFromFormat(
@@ -214,6 +169,10 @@ final class TourReviewController extends Controller
                     $travelMoment
                 );
         } catch (Throwable $exception) {
+            if ($inline) {
+                return $this->inlineError($request, $tourPackage, $isPreview, __('We could not open the booking form. Please try again.'));
+            }
+
             return back()
                 ->withInput()
                 ->withErrors([
@@ -221,34 +180,6 @@ final class TourReviewController extends Controller
                         $exception->getMessage(),
                 ]);
         }
-
-        $included = $tourOption->items
-            ->where('item_type', 'included')
-            ->map(
-                fn ($item): array => [
-                    'label' =>
-                        (string) $item->label,
-
-                    'details' =>
-                        $item->details ?: null,
-                ]
-            )
-            ->values()
-            ->all();
-
-        $excluded = $tourOption->items
-            ->where('item_type', 'excluded')
-            ->map(
-                fn ($item): array => [
-                    'label' =>
-                        (string) $item->label,
-
-                    'details' =>
-                        $item->details ?: null,
-                ]
-            )
-            ->values()
-            ->all();
 
         $review = [
             'is_preview' => $isPreview,
@@ -262,37 +193,15 @@ final class TourReviewController extends Controller
             'option' => [
                 'id' => $tourOption->id,
                 'title' => $tourOption->title,
-                'slug' => $tourOption->slug,
-
-                'short_description' =>
-                    $tourOption->short_description,
-
-                'duration_minutes' =>
-                    $tourOption->duration_minutes,
-
-                'pickup_label' =>
-                    $tourOption->pickup_label
-                    ?: $tourOption->pickup_type,
-
-                'is_all_inclusive' =>
-                    (bool) $tourOption
-                        ->is_all_inclusive,
-
-                'included' => $included,
-                'excluded' => $excluded,
             ],
 
             'selection' => [
                 'travel_date' =>
                     $validated['travel_date'],
 
-                'date_label' =>
-                    $travelMoment->format(
-                        'd M Y'
-                    ),
+                'date_label' => $travelMoment->locale(app()->getLocale())->translatedFormat('d M Y'),
 
-                'starting_time' =>
-                    $validated['starting_time'],
+                'starting_time' => $startingTime,
 
                 'language' =>
                     $validated['language'],
@@ -309,11 +218,7 @@ final class TourReviewController extends Controller
                     ),
             ],
 
-            'recommended_transport' =>
-                $availability[
-                    'recommended_transport'
-                ]
-                ?? null,
+            'recommended_transport' => $transportRecommendation,
 
             'pricing' => [
                 'base_total' => (int) (
@@ -339,16 +244,32 @@ final class TourReviewController extends Controller
                     )
                 ),
 
-                'breakdown' =>
-                    $pricing['breakdown']
-                    ?? [],
             ],
         ];
+
+        if ($inline) {
+            $review['inline_booking'] = true;
+            $review['submission_token'] = (string) Str::uuid();
+        }
 
         $request->session()->put(
             'tour_review_selection',
             $review
         );
+
+        if ($inline) {
+            $url = $this->bookingPanelUrl($tourPackage, $isPreview, true);
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'selection' => $review['selection'],
+                    'pricing' => $review['pricing'],
+                    'submission_token' => $review['submission_token'],
+                    'url' => $url,
+                ])->header('Cache-Control', 'private, no-store');
+            }
+
+            return redirect()->to($url, 303);
+        }
 
         return redirect()->route(
             $isPreview
@@ -364,6 +285,28 @@ final class TourReviewController extends Controller
                         $tourPackage->slug,
                 ]
         );
+    }
+
+    private function bookingPanelUrl(TourPackage $tour, bool $preview, bool $details = false): string
+    {
+        $parameters = $preview ? ['tourPackage' => $tour] : ['slug' => $tour->slug];
+        if ($details) {
+            $parameters['booking'] = 'details';
+        }
+
+        return route($preview ? 'admin.tour-packages.preview' : 'tours.detail', $parameters, absolute: false)
+            .'#tour-booking-panel-'.$tour->id;
+    }
+
+    private function inlineError(
+        Request $request, TourPackage $tour, bool $preview, string $message
+    ): RedirectResponse|JsonResponse {
+        if ($request->expectsJson()) {
+            return response()->json(['message' => $message], 422);
+        }
+
+        return redirect()->to($this->bookingPanelUrl($tour, $preview))
+            ->withInput()->withErrors(['selection' => $message]);
     }
 
     private function showReview(
@@ -406,6 +349,10 @@ final class TourReviewController extends Controller
                     'error',
                     __('Please select an available Tour Option before opening the review page.')
                 );
+        }
+
+        if ($review['inline_booking'] ?? false) {
+            return redirect()->to($this->bookingPanelUrl($tourPackage, $isPreview, true));
         }
 
         return view(

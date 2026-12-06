@@ -7,7 +7,7 @@
     );
     $tourMetaDescription = \App\Http\Middleware\SetLocale::text($tourMetaDescription);
     $tourMetaDescription = \Illuminate\Support\Str::limit(
-        $tourMetaDescription ?: "Explore {$tourMetaTitle} with Newman Tour Bali. View the itinerary, private tour options, pickup details, and availability for your Bali trip.",
+        $tourMetaDescription ?: "Explore {$tourMetaTitle} with Newman Tour Bali. View the itinerary, pickup details, and booking information for your Bali trip.",
         160
     );
 @endphp
@@ -15,7 +15,7 @@
 @section('meta_title', $tourMetaTitle . ' | Newman Tour Bali')
 @section('meta_description', $tourMetaDescription)
 @section('meta_image', $tour['image_url'] ?? asset('images/tour-placeholder.jpg'))
-@section('meta_robots', ($isPreview ?? false) ? 'noindex, nofollow' : 'index, follow')
+@section('meta_robots', ($isPreview ?? false) || request()->query('booking') === 'details' ? 'noindex, nofollow' : 'index, follow')
 
 @section('content')
 @php
@@ -251,19 +251,12 @@
             @endif
         </div>
 
-        {{-- Availability Panel --}}
         <x-tour-availability-panel
             :tour="$tour"
             :preview="$isPreview ?? false"
         />
     </div>
 </section>
-
-{{-- Available Options --}}
-<x-tour-option-results
-    :tour="$tour"
-    :preview="$isPreview ?? false"
-/>
 
     {{-- Tour Content --}}
     <section class="border-t border-newman-navy/10 bg-newman-sand/35 py-16 sm:py-20">
@@ -710,7 +703,7 @@
             </div>
         @empty
             <p class="text-sm leading-7 text-gray-500">
-                {{ __('No excluded items have been added to the default Tour Option.') }}
+                {{ __('Ask Newman if you have questions about what is included.') }}
             </p>
         @endforelse
     </div>

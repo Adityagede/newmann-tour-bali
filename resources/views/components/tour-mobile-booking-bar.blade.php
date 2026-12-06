@@ -384,7 +384,7 @@
                         "
                     >
                         <span>
-                            {{ __('Check availability') }}
+                            {{ __('Book this tour') }}
                         </span>
 
                         <svg

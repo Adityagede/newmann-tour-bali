@@ -106,7 +106,7 @@ jobs:
           fi
 
           echo "Packaging database migration SOURCE FILES only..."
-          echo "Only the reviewed booking protection migration will run after database backup."
+          echo "Only the reviewed booking migrations will run after database backup."
           mkdir -p deploy-package/database
           cp -a database/migrations deploy-package/database/migrations
           cp .github/scripts/production-booking.php deploy-package/production-booking.php
@@ -552,6 +552,7 @@ jobs:
           cd "$APP_DIR"
           "$PHP_BIN" artisan migrate \
             --path=database/migrations/2026_10_13_100000_add_booking_submission_protection.php \
+            --path=database/migrations/2026_12_06_140000_add_flexible_tour_booking_schedule.php \
             --force
           "$PHP_BIN" "$RELEASE_DIR/deploy-package/production-booking.php" "$APP_DIR" validate "$BACKUP_DIR"
           "$PHP_BIN" artisan config:cache

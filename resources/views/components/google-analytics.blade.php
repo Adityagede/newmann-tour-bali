@@ -104,14 +104,6 @@
             return;
         }
 
-        window.addEventListener('tour-availability-updated', ({ detail }) => {
-            if (typeof detail?.available !== 'boolean') return;
-            track('check_availability', {
-                tour_slug: detail.tour?.slug,
-                availability_result: detail.available ? 'available' : 'unavailable',
-            });
-        });
-
         document.addEventListener('click', (event) => {
             const target = event.target;
             const link = target?.closest?.('a[href]');
