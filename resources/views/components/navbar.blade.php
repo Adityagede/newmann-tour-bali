@@ -136,8 +136,8 @@
                     </a>
                 @endforeach
             </div>
-            <div class="navbar-actions hidden items-center gap-3 lg:flex">
-                <div class="relative" @click.outside="languageOpen = false">
+            <div class="navbar-actions flex shrink-0 items-center gap-2 xl:gap-3">
+                <div class="relative hidden lg:block" @click.outside="languageOpen = false">
                     <button type="button"
                         class="inline-flex min-h-11 items-center gap-2 border border-white/20 px-3 text-white hover:bg-white/10"
                         @click="languageOpen = !languageOpen"
@@ -167,10 +167,12 @@
                     </div>
                 </div>
 
+                <x-currency-selector />
+
                 <a
                     href="{{ route('custom-trip.create') }}"
                     @class([
-                        'navbar-book-cta px-8 py-5 text-[11px] font-bold uppercase tracking-[0.22em] transition duration-300',
+                        'navbar-book-cta hidden whitespace-nowrap px-8 py-5 text-[11px] font-bold uppercase tracking-[0.22em] transition duration-300 lg:inline-flex',
                         'bg-newman-gold text-newman-navy hover:bg-white' => ! $customTripActive,
                         'bg-white text-newman-navy ring-2 ring-newman-gold ring-offset-2 ring-offset-newman-navy' => $customTripActive,
                     ])
@@ -180,31 +182,30 @@
                 >
                     {{ __('navigation.book_trip') }}
                 </a>
+                <button
+                    type="button"
+                    class="relative flex h-11 w-11 shrink-0 items-center justify-center border border-white/20 bg-white/10 transition duration-300 hover:bg-white/15 lg:hidden"
+                    @click="open = !open"
+                    :aria-expanded="open.toString()"
+                    aria-controls="mobileNavigation"
+                    :aria-label="open ? closeMenuLabel : openMenuLabel"
+                >
+                    <span
+                        class="absolute h-[2px] w-5 bg-white transition duration-300 ease-out"
+                        :class="open ? 'translate-y-0 rotate-45' : '-translate-y-2 rotate-0'"
+                    ></span>
+
+                    <span
+                        class="absolute h-[2px] w-5 bg-white transition duration-300 ease-out"
+                        :class="open ? 'opacity-0 scale-x-0' : 'opacity-100 scale-x-100'"
+                    ></span>
+
+                    <span
+                        class="absolute h-[2px] w-5 bg-white transition duration-300 ease-out"
+                        :class="open ? 'translate-y-0 -rotate-45' : 'translate-y-2 rotate-0'"
+                    ></span>
+                </button>
             </div>
-
-            <button
-                type="button"
-                class="relative flex h-11 w-11 shrink-0 items-center justify-center border border-white/20 bg-white/10 transition duration-300 hover:bg-white/15 lg:hidden"
-                @click="open = !open"
-                :aria-expanded="open.toString()"
-                aria-controls="mobileNavigation"
-                :aria-label="open ? closeMenuLabel : openMenuLabel"
-            >
-                <span
-                    class="absolute h-[2px] w-5 bg-white transition duration-300 ease-out"
-                    :class="open ? 'translate-y-0 rotate-45' : '-translate-y-2 rotate-0'"
-                ></span>
-
-                <span
-                    class="absolute h-[2px] w-5 bg-white transition duration-300 ease-out"
-                    :class="open ? 'opacity-0 scale-x-0' : 'opacity-100 scale-x-100'"
-                ></span>
-
-                <span
-                    class="absolute h-[2px] w-5 bg-white transition duration-300 ease-out"
-                    :class="open ? 'translate-y-0 -rotate-45' : 'translate-y-2 rotate-0'"
-                ></span>
-            </button>
         </div>
     </nav>
 

@@ -533,18 +533,12 @@
                                                 > 0
                                             "
                                             class="mt-3 text-sm text-white/50 line-through"
-                                            x-text="
-                                                option.pricing
-                                                    .formatted_base_total
-                                            "
+                                            x-text="$store.currency.format(option.pricing.base_total, option.pricing.formatted_base_total, option.pricing.currency)"
                                         ></p>
 
                                         <p
                                             class="mt-1 text-3xl font-bold tracking-[-0.04em] md:text-[1.75rem]"
-                                            x-text="
-                                                option.pricing
-                                                    .formatted_estimated_total
-                                            "
+                                            x-text="$store.currency.format(option.pricing.estimated_total, option.pricing.formatted_estimated_total, option.pricing.currency)"
                                         ></p>
 
                                         <p
@@ -556,10 +550,7 @@
                                         >
                                             {{ __('Save') }}
                                             <span
-                                                x-text="
-                                                    option.pricing
-                                                        .formatted_discount
-                                                "
+                                                x-text="$store.currency.format(option.pricing.discount_amount, option.pricing.formatted_discount, option.pricing.currency)"
                                             ></span>
                                         </p>
                                     </div>

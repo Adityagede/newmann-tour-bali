@@ -16,12 +16,6 @@
     $bookingPanelId = 'tour-booking-panel-'
         . ($tour['id'] ?? 'tour');
 
-    $priceAvailable = (bool) (
-        $tour['price_available']
-        ?? false
-    );
-
-    
     /*
     |--------------------------------------------------------------------------
     | Price shown in mobile booking shortcut
@@ -89,6 +83,9 @@
                 ?? 'Contact for price'
             )
         );
+
+    $priceAmount = ($promotionActive ? data_get($promotion, 'adult_price') : null)
+        ?? ($priceAvailable ? $tour['price_amount'] : null);
 
     $priceSuffix = $promotionActive
         ? 'per Person'
@@ -320,20 +317,20 @@
 
         @if ($promotionActive && $promotionLabel !== '')
             <span class="rounded bg-newman-gold/20 px-2 py-1 text-[8px] font-bold uppercase tracking-[0.1em] text-newman-gold">
-                {{ $promotionLabel }}
+                <x-tour-promotion-label :promotion="$promotion" />
             </span>
         @endif
     </div>
 
     @if ($promotionActive && $originalPriceText)
         <p class="mt-1 text-[10px] leading-none text-gray-400 line-through">
-            {{ $originalPriceText }}
+            <x-tour-price :amount="$promotion['base_adult_price']" :text="$originalPriceText" />
         </p>
     @endif
 
     <div class="mt-1 flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
         <p class="break-words text-lg font-bold leading-tight tracking-[-0.03em] text-newman-navy [overflow-wrap:anywhere] sm:text-xl">
-            {{ \App\Http\Middleware\SetLocale::text($priceText) }}
+            <x-tour-price :amount="$priceAmount" :text="\App\Http\Middleware\SetLocale::text($priceText)" />
         </p>
 
         @if ($priceSuffix !== '')
@@ -345,7 +342,7 @@
 
     @if ($promotionActive && $savingText)
         <p class="mt-1 hidden text-[9px] font-semibold leading-4 text-newman-gold min-[380px]:block">
-            {{ __('Save') }} {{ $savingText }}
+            {{ __('Save') }} <x-tour-price :amount="$promotion['saving_adult']" :text="$savingText" />
         </p>
     @else
         <p class="mt-1 hidden text-[10px] leading-4 text-gray-400 min-[390px]:block">
