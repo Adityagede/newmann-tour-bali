@@ -70,8 +70,15 @@
         $uiLabels = app()->getLocale() === 'id'
             ? array_combine($uiLabelKeys, array_map(fn ($key) => __($key), $uiLabelKeys))
             : [];
+        $currencyOptions = [
+            'endpoint' => route('tour.display-rates', absolute: false),
+            'symbols' => config('tour.display_currencies'),
+        ];
     @endphp
-    <script>window.newmanUiLabels = @js($uiLabels);</script>
+    <script>
+        window.newmanUiLabels = @js($uiLabels);
+        window.newmanCurrency = @js($currencyOptions);
+    </script>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>

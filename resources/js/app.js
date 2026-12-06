@@ -1,4 +1,5 @@
 import Alpine from 'alpinejs';
+import { tourDisplayCurrency } from './tour-display-currency';
 
 import AOS from 'aos';
 import 'aos/dist/aos.css';
@@ -50,6 +51,9 @@ Alpine.store('language', {
             (_, count, word) => `${count} ${labels[word] ?? word}`);
     },
 });
+if (window.newmanCurrency) {
+    Alpine.store('currency', tourDisplayCurrency(window.newmanCurrency, document.documentElement.lang));
+}
 Alpine.start();
 
 try {

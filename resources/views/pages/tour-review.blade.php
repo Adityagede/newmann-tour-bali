@@ -201,6 +201,8 @@
                         <p class="mt-2 text-4xl font-bold tracking-[-0.04em]">
                             {{ $money($pricing['estimated_total']) }}
                         </p>
+                        <x-tour-price :amount="$pricing['estimated_total']" :currency="$currency" estimate-only
+                            class="mt-2 block text-lg font-semibold text-white/85" />
 
                         @if (($pricing['discount_amount'] ?? 0) > 0)
                             <p class="mt-2 text-xs font-semibold text-newman-gold">

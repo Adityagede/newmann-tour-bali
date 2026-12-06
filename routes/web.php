@@ -27,6 +27,7 @@ use App\Http\Controllers\TourReviewController;
 use App\Http\Controllers\TourBookingRequestController;
 use App\Http\Controllers\Admin\AdminTourBookingRequestController;
 use App\Http\Controllers\GuestTourRatingController;
+use App\Services\TourDisplayExchangeRates;
 
 Route::post('/language', function (Request $request) {
     $validated = $request->validate([
@@ -67,6 +68,16 @@ Route::get('/about', function () {
 })->name('about');
 
 Route::get('/tours', [TourController::class, 'index'])->name('tours');
+
+Route::get('/tour-display-rates', function (TourDisplayExchangeRates $exchangeRates) {
+    $snapshot = $exchangeRates->latest();
+
+    if ($snapshot === null) {
+        return response()->json(['rates' => null], 503, ['Cache-Control' => 'no-store']);
+    }
+
+    return response()->json($snapshot, 200, ['Cache-Control' => 'private, max-age=300']);
+})->name('tour.display-rates');
 
 Route::get('/tours/{slug}', [TourController::class, 'show'])->name('tours.detail');
 Route::get('/destinations', [DestinationController::class, 'index'])->name('destinations');

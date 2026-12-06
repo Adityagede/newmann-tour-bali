@@ -18,8 +18,10 @@
 
     $promotion = $card['promotion'];
     $priceText = $promotion['active'] ? $promotion['adult_price_text'] : $card['price_text'];
+    $priceAmount = $promotion['active'] ? $promotion['adult_price'] : ($card['price_available'] ? $card['price_amount'] : null);
     $priceSuffix = $promotion['active'] ? 'per person' : $card['price_suffix'];
     $childPriceText = $promotion['child_price_text'] ?: $card['child_price_text'];
+    $childPriceAmount = $promotion['child_price'] ?? $card['child_price'];
     $priceNote = $promotion['active']
         ? 'Price confirmed after selecting date and participants.'
         : $card['price_note'];
@@ -61,7 +63,7 @@
             <span
                 class="tour-experience-discount absolute right-4 top-4 z-10 inline-flex max-w-[40%] items-center justify-center rounded-lg bg-newman-gold px-3 py-2 text-center text-[10px] font-bold uppercase leading-4 tracking-[0.12em] text-newman-navy shadow-lg shadow-newman-navy/20"
             >
-                {{ \App\Http\Middleware\SetLocale::text($promotion['label']) }}
+                <x-tour-promotion-label :promotion="$promotion" />
             </span>
         @endif
 
@@ -214,13 +216,13 @@
                         </p>
                         @if ($promotion['saving_adult_text'])
                             <p class="text-[10px] font-semibold uppercase tracking-[0.1em] text-newman-blue">
-                                {{ __('Save') }} {{ $promotion['saving_adult_text'] }}
+                                {{ __('Save') }} <x-tour-price :amount="$promotion['saving_adult']" :text="$promotion['saving_adult_text']" />
                             </p>
                         @endif
                     </div>
 
                     <p class="mt-2 text-sm leading-none text-gray-400 line-through">
-                        {{ $promotion['base_adult_price_text'] }}
+                        <x-tour-price :amount="$promotion['base_adult_price']" :text="$promotion['base_adult_price_text']" />
                     </p>
                 @else
                     <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-gray-400">
@@ -230,7 +232,7 @@
 
                 <div class="mt-2 flex flex-wrap items-end gap-x-2 gap-y-1">
                     <p class="text-[24px] font-bold leading-none tracking-[-0.03em] text-newman-navy">
-                        {{ \App\Http\Middleware\SetLocale::text($priceText) }}
+                        <x-tour-price :amount="$priceAmount" :text="\App\Http\Middleware\SetLocale::text($priceText)" />
                     </p>
 
                     @if ($priceSuffix !== '')
@@ -242,7 +244,7 @@
 
                 @if ($childPriceText)
                     <p class="mt-2 text-xs text-gray-500">
-                        {{ __('Children from') }} {{ $childPriceText }}
+                        {{ __('Children from') }} <x-tour-price :amount="$childPriceAmount" :text="$childPriceText" />
                     </p>
                 @endif
 

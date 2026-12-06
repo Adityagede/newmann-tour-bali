@@ -17,7 +17,13 @@
         <span aria-hidden="true" class="grid size-10 shrink-0 place-items-center rounded-lg bg-newman-gold text-lg font-bold">%</span>
         <div class="min-w-0 flex-1">
             <p class="text-base font-bold leading-tight">
-                {{ $offer['percent'] > 0 ? __(':percent% off', ['percent' => $offer['percent']]) : __('Save :amount', ['amount' => $offer['saving']]) }}
+                @if ($offer['percent'] > 0)
+                    {{ __(':percent% off', ['percent' => $offer['percent']]) }}
+                @elseif ($preview)
+                    {{ __('Save :amount', ['amount' => $offer['saving']]) }}
+                @else
+                    {{ __('Save') }} <x-tour-price :amount="$offer['saving_amount']" :text="$offer['saving']" />
+                @endif
             </p>
             <p class="mt-1 break-words text-sm leading-snug">{{ $title }}</p>
             <a href="{{ $url }}" class="mt-1 inline-flex min-h-8 items-center text-sm font-semibold text-newman-blue underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-newman-blue">

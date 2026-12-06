@@ -1,6 +1,12 @@
 <?php
 
 return [
+    'display_currencies' => [
+        'IDR' => 'Rp',
+        'USD' => 'US$',
+        'AUD' => 'A$',
+    ],
+
     'vehicle_recommendation' => [
         /*
          * Kendaraan tidak menjadi nama Tour Option.

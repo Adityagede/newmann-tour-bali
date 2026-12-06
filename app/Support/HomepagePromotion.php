@@ -63,6 +63,7 @@ final class HomepagePromotion
                     ? $promotion['discount_value']
                     : (int) floor($rate),
                 'saving' => $promotion['saving_adult_text'],
+                'saving_amount' => $promotion['saving_adult'],
             ];
         }
 

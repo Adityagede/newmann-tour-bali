@@ -67,6 +67,9 @@
         )
         : ($tour['child_price_text'] ?? null);
 
+    $displayChildPrice = $promotionalChildPriceText && $promotionActive
+        ? $promotion['child_price']
+        : ($tour['child_price'] ?? null);
 
     /*
     |--------------------------------------------------------------------------
@@ -601,13 +604,13 @@ class="scroll-mt-24 md:scroll-mt-28 lg:sticky lg:top-28"
 
                 @if ($baseAdultPriceText)
                     <p class="mt-2 text-sm leading-none text-gray-400 line-through">
-                        {{ $baseAdultPriceText }}
+                        <x-tour-price :amount="$promotion['base_adult_price']" :text="$baseAdultPriceText" />
                     </p>
                 @endif
 
                 <div class="mt-2 flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
                     <p class="break-words text-2xl font-bold leading-none tracking-[-0.03em] text-newman-navy">
-                        {{ $promotionalAdultPriceText }}
+                        <x-tour-price :amount="$promotion['adult_price']" :text="$promotionalAdultPriceText" />
                     </p>
 
                     <span class="text-xs text-gray-500">
@@ -617,13 +620,13 @@ class="scroll-mt-24 md:scroll-mt-28 lg:sticky lg:top-28"
 
                 @if ($displayChildPriceText)
                     <p class="mt-3 text-sm text-gray-500">
-                        {{ __('Children from') }} {{ $displayChildPriceText }}
+                        {{ __('Children from') }} <x-tour-price :amount="$displayChildPrice" :text="$displayChildPriceText" />
                     </p>
                 @endif
 
                 @if ($savingAdultText)
                     <p class="mt-2 text-xs font-semibold text-newman-gold">
-                        {{ __('Save') }} {{ $savingAdultText }} {{ __('per person') }}
+                        {{ __('Save') }} <x-tour-price :amount="$promotion['saving_adult']" :text="$savingAdultText" /> {{ __('per person') }}
                     </p>
                 @endif
 
@@ -633,7 +636,8 @@ class="scroll-mt-24 md:scroll-mt-28 lg:sticky lg:top-28"
             @else
                 <div class="mt-4 flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
                     <p class="break-words text-2xl font-bold leading-none tracking-[-0.03em] text-newman-navy">
-                        {{ \App\Http\Middleware\SetLocale::text($tour['price_text']) }}
+                        <x-tour-price :amount="($tour['price_available'] ?? false) ? $tour['price_amount'] : null"
+                            :text="\App\Http\Middleware\SetLocale::text($tour['price_text'])" />
                     </p>
 
                     @if (($tour['price_suffix'] ?? '') !== '')
@@ -645,7 +649,7 @@ class="scroll-mt-24 md:scroll-mt-28 lg:sticky lg:top-28"
 
                 @if ($displayChildPriceText)
                     <p class="mt-3 text-sm text-gray-500">
-                        {{ __('Children from') }} {{ $displayChildPriceText }}
+                        {{ __('Children from') }} <x-tour-price :amount="$displayChildPrice" :text="$displayChildPriceText" />
                     </p>
                 @endif
             @endif
@@ -653,7 +657,7 @@ class="scroll-mt-24 md:scroll-mt-28 lg:sticky lg:top-28"
 
         @if ($promotionActive && $promotionLabel !== '')
             <span class="shrink-0 rounded-lg bg-newman-gold px-3 py-2 text-[10px] font-bold uppercase leading-4 tracking-[0.12em] text-newman-navy">
-                {{ $promotionLabel }}
+                <x-tour-promotion-label :promotion="$promotion" />
             </span>
         @endif
     </div>
