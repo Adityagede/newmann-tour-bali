@@ -1,5 +1,6 @@
 import Alpine from 'alpinejs';
 import { tourDisplayCurrency } from './tour-display-currency';
+import { tourBookingPanel } from './tour-booking-panel';
 
 import AOS from 'aos';
 import 'aos/dist/aos.css';
@@ -54,6 +55,7 @@ Alpine.store('language', {
 if (window.newmanCurrency) {
     Alpine.store('currency', tourDisplayCurrency(window.newmanCurrency, document.documentElement.lang));
 }
+Alpine.data('tourBookingPanel', tourBookingPanel);
 Alpine.start();
 
 try {

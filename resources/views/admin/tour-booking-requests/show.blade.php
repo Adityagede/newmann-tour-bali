@@ -116,12 +116,7 @@
                 ?? '-'
             ),
 
-        'Starting Time: '
-            . substr(
-                (string) $tourBookingRequest->starting_time,
-                0,
-                5
-            ),
+        'Pickup time: '.$tourBookingRequest->pickupTimeLabel(),
 
         'Participants: '
             . $tourBookingRequest->total_participants,
@@ -261,6 +256,9 @@
                     <p class="mt-2 font-semibold text-newman-navy">
                         {{ $tourBookingRequest->guest_email ?: '—' }}
                     </p>
+                    @if (filled(data_get($tourBookingRequest->selection_snapshot, 'guest_country')))
+                        <p class="mt-1 text-sm text-gray-500">{{ __('Country') }} · {{ data_get($tourBookingRequest->selection_snapshot, 'guest_country') }}</p>
+                    @endif
                 </div>
 
                 <div class="sm:col-span-2">
@@ -311,15 +309,11 @@
 
                 <div class="bg-newman-sand/45 p-4">
                     <p class="text-[10px] font-bold uppercase tracking-[0.13em] text-gray-400">
-                        Starting time
+                        Pickup time (WITA)
                     </p>
 
                     <p class="mt-2 font-semibold text-newman-navy">
-                        {{ substr(
-                            (string) $tourBookingRequest->starting_time,
-                            0,
-                            5
-                        ) }}
+                        {{ $tourBookingRequest->pickupTimeLabel() }}
                     </p>
                 </div>
 
@@ -516,6 +510,14 @@
                         </option>
                     @endforeach
                 </select>
+
+                @if ($tourBookingRequest->hasFlexiblePickup())
+                    <label class="block text-sm font-semibold text-newman-navy">
+                        Confirmed pickup time (WITA)
+                        <input type="time" name="pickup_time" class="booking-input mt-2"
+                            value="{{ old('pickup_time', $tourBookingRequest->starting_time ? $tourBookingRequest->pickupTimeLabel() : '') }}">
+                    </label>
+                @endif
 
                 <button
                     type="submit"

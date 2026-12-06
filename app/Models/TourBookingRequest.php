@@ -118,6 +118,18 @@ final class TourBookingRequest extends Model
         return $this->hasOne(TourRating::class);
     }
 
+    public function hasFlexiblePickup(): bool
+    {
+        return (bool) ($this->selection_snapshot['flexible_pickup'] ?? false);
+    }
+
+    public function pickupTimeLabel(): string
+    {
+        return $this->starting_time
+            ? substr((string) $this->starting_time, 0, 5)
+            : __('Newman will confirm the pickup time');
+    }
+
     public function isRatingEligible(): bool
     {
         return $this->status === self::STATUS_COMPLETED

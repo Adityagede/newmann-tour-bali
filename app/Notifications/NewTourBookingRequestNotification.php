@@ -43,11 +43,7 @@ final class NewTourBookingRequestNotification extends Notification
             'd M Y'
         ) ?? '-';
 
-        $startingTime = substr(
-            (string) $this->booking->starting_time,
-            0,
-            5
-        );
+        $startingTime = $this->booking->pickupTimeLabel();
 
         return (new MailMessage)
             ->subject(

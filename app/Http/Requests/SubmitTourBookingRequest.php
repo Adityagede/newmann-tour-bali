@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 final class SubmitTourBookingRequest extends FormRequest
 {
@@ -74,7 +75,10 @@ final class SubmitTourBookingRequest extends FormRequest
 
     public function rules(): array
     {
+        $inline = $this->boolean('inline_booking');
+
         return [
+            'inline_booking' => ['sometimes', 'boolean'],
             'submission_token' => ['nullable', 'uuid'],
             'full_name' => [
                 'required',
@@ -91,10 +95,13 @@ final class SubmitTourBookingRequest extends FormRequest
             ],
 
             'email' => [
+                Rule::requiredIf($inline),
                 'nullable',
                 'email:rfc',
                 'max:180',
             ],
+
+            'country' => [Rule::excludeIf(! $inline), 'nullable', 'string', 'max:80'],
 
             'pickup_address' => [
                 'required',
@@ -110,6 +117,7 @@ final class SubmitTourBookingRequest extends FormRequest
             ],
 
             'agreement' => [
+                Rule::excludeIf($inline),
                 'required',
                 'accepted',
             ],
@@ -141,5 +149,19 @@ final class SubmitTourBookingRequest extends FormRequest
             'agreement' =>
                 __('trip detail confirmation'),
         ];
+    }
+
+    public function getRedirectUrl(): string
+    {
+        $review = $this->session()->get('tour_review_selection');
+        $slug = $this->route('slug');
+        if (($review['inline_booking'] ?? false)
+            && ! ($review['is_preview'] ?? false)
+            && ($review['tour']['slug'] ?? null) === $slug) {
+            return route('tours.detail', ['slug' => $slug, 'booking' => 'details'])
+                .'#tour-booking-panel-'.(int) $review['tour']['id'];
+        }
+
+        return parent::getRedirectUrl();
     }
 }

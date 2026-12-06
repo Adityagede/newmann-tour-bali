@@ -1,8 +1,18 @@
 # Perlindungan alur booking
 
-Perubahan ini hanya mencakup Custom Trip, Tour Booking Request, availability, dan pengiriman notifikasi admin. Susunan UI tetap memakai komponen yang ada. Tombol submit dinonaktifkan selama pengiriman; pesan pembatasan muncul di area error yang sudah ada.
+Dokumen ini mencakup Custom Trip, Tour Booking Request, pengecekan jadwal, dan pengiriman notifikasi admin. Tombol submit dinonaktifkan selama pengiriman. Pesan pembatasan muncul di area error formulir.
 
 ## Perilaku
+
+Tour Package memakai dua langkah pada panel halaman detail. **Continue**
+membawa pilihan tanggal, peserta, dan bahasa ke form kontak, dengan estimasi
+harga dari opsi default paket. Server memvalidasi data dan menghitung ulang
+harga saat tamu mengirim request, lalu menampilkan nomor referensi.
+
+Permintaan dari panel detail bersifat **Pending**. Jadwal dan jam jemput
+dikonfirmasi Newman setelah request diterima. Admin dapat menyimpan jam jemput
+dari detail **Tour Booking Requests**. Pengaturan paket dan harga tetap ada di
+**Tour Packages → Booking options**.
 
 - Setiap formulir baru mendapat token tersembunyi. Token yang sama dalam sesi yang sama menghasilkan satu order dan satu antrean notifikasi, termasuk saat dua submit berlomba. Token baru tetap bisa membuat order baru dengan detail yang sama.
 - Token tidak menggantikan CSRF. Pembatasan berjalan per sesi dengan batas IP yang lebih luas untuk tamu yang berbagi jaringan. Bahasa Indonesia dan Inggris memakai kuota yang sama.
@@ -34,7 +44,7 @@ Workflow **Test cPanel SSH Connection** membaca versi PHP, cache, status migrati
 
 Workflow **Deploy Newman Production** hanya menerima branch `main`. Workflow membuat backup kode, `.env`, crontab, serta dump database terkompresi di direktori privat `$HOME/backups/newman-production-TIMESTAMP` dengan permission direktori `700`. Website masuk maintenance selama backup database, penggantian kode, migration, dan validasi. Credential MySQL sementara memakai file privat, tidak dikirim melalui argumen password, dan dibersihkan setelah backup atau saat kegagalan.
 
-Hanya migration `2026_10_13_100000_add_booking_submission_protection.php` yang dijalankan. Tabel pendukung harus sudah tersedia, konfigurasi cache harus persisten dan mendukung lock, serta recipient/SMTP harus terpasang. Ketidaksesuaian antara kolom booking dan catatan migration menghentikan deploy untuk pemeriksaan manual. Workflow memeriksa jumlah order lama sebelum/sesudah migration dan memperbaiki nilai `APP_URL` produksi yang sebelumnya salah (`http:https://newmantourbali.com`) menjadi `https://newmantourbali.com`.
+Workflow menjalankan migration perlindungan booking `2026_10_13_100000_add_booking_submission_protection.php` dan migration yang mengizinkan jam jemput diisi setelah request `2026_12_06_140000_add_flexible_tour_booking_schedule.php`. Tabel pendukung harus sudah tersedia, konfigurasi cache harus persisten dan mendukung lock, serta recipient/SMTP harus terpasang. Ketidaksesuaian antara kolom booking dan catatan migration menghentikan deploy untuk pemeriksaan manual. Workflow memeriksa jumlah order lama sebelum/sesudah migration dan memperbaiki nilai `APP_URL` produksi yang sebelumnya salah (`http:https://newmantourbali.com`) menjadi `https://newmantourbali.com`.
 
 Input `booking_cron_minutes` memilih interval `5` (default) atau `1`. Cron memakai binary PHP aktif yang sudah diperiksa dan command `booking-notifications:work --max-time=50`; cron yang sudah ada dipertahankan. Input ini menentukan interval saat cron pertama kali dibuat. Mengubah interval cron yang sudah terpasang dilakukan melalui cPanel. Log berada di `$HOME/booking-notifications-cron.log`, di luar folder publik dengan permission `600`.
 
@@ -45,10 +55,11 @@ Workflow SSH setelah deploy juga melaporkan jumlah job booking yang antre/gagal 
 ### Aktivasi manual jika menggunakan mekanisme deploy lain
 
 1. Buat backup database melalui fasilitas hosting sebelum deploy. Pasang perubahan dalam maintenance window agar kode baru tidak mengakses kolom yang belum tersedia.
-2. Jalankan migration tambahan ini setelah tabel aplikasi, `jobs`, `failed_jobs`, `cache`, dan `cache_locks` tersedia:
+2. Setelah tabel aplikasi, `jobs`, `failed_jobs`, `cache`, dan `cache_locks` tersedia, jalankan kedua migration ini:
 
    ```sh
    php artisan migrate --path=database/migrations/2026_10_13_100000_add_booking_submission_protection.php --force
+   php artisan migrate --path=database/migrations/2026_12_06_140000_add_flexible_tour_booking_schedule.php --force
    ```
 
 3. Isi `BOOKING_NOTIFICATION_EMAIL` dengan alamat admin dan pastikan SMTP berfungsi. Nama lama `NEWMAN_BOOKING_NOTIFICATION_EMAIL` tetap diterima jika pengaturan baru kosong. Gunakan `CACHE_STORE=database` atau penyimpanan persisten lain yang mendukung atomic lock. Hindari `array` di hosting: kuota dan lock harus bertahan antar-request/proses. Koneksi antrean khusus memakai database utama dan tabel `jobs`, sehingga insert job dan penanda antrean berada dalam transaksi yang sama.

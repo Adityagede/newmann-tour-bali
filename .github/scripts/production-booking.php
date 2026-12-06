@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 const BOOKING_MIGRATION = '2026_10_13_100000_add_booking_submission_protection';
+const FLEXIBLE_BOOKING_MIGRATION = '2026_12_06_140000_add_flexible_tour_booking_schedule';
 const BOOKING_COLUMNS = ['submission_key', 'submission_hash', 'admin_notification_pending', 'admin_notification_queued_at', 'admin_notified_at'];
 
 function requireDeploymentCondition(bool $condition, string $message): void
@@ -92,6 +93,12 @@ try {
     } elseif ($command === 'validate') {
         $backupPath = $argv[3] ?? '';
         requireDeploymentCondition(DB::table('migrations')->where('migration', BOOKING_MIGRATION)->exists(), 'Booking protection migration has not completed.');
+        $pickupColumn = collect(Schema::getColumns('tour_booking_requests'))->firstWhere('name', 'starting_time');
+        requireDeploymentCondition(
+            DB::table('migrations')->where('migration', FLEXIBLE_BOOKING_MIGRATION)->exists()
+                && ($pickupColumn['nullable'] ?? false),
+            'The tour booking pickup-time migration has not completed.'
+        );
         $counts = json_decode(file_get_contents($backupPath.'/booking-counts.json'), true, 512, JSON_THROW_ON_ERROR);
         foreach (['bookings', 'tour_booking_requests'] as $table) {
             foreach (BOOKING_COLUMNS as $column) {

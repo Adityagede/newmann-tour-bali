@@ -159,6 +159,10 @@ html:not(.aos-initialized) [data-aos] {
     border-color: rgba(255, 255, 255, 0.12);
 }
 
+.public-site:has(.booking-request-receipt) .site-navbar {
+    background-color: var(--color-newman-navy);
+}
+
 /* =========================================================
    ACTIVE PUBLIC NAVIGATION
    ========================================================= */
@@ -3701,11 +3705,6 @@ html:not(.aos-initialized) [data-aos] {
     .public-site .custom-trip-layout > aside,
     .public-site .tour-gallery-layout > aside {
         top: calc(var(--desktop-header-height) + 1.25rem);
-    }
-
-    .public-site .tour-gallery-layout > aside.has-availability-result {
-        /* Expanded summaries must scroll with the page even on tall monitors. */
-        position: static;
     }
 
     .public-site .custom-trip-layout > aside > div {

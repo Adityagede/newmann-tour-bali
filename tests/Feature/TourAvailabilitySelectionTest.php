@@ -7,14 +7,11 @@ namespace Tests\Feature;
 use App\Models\TourBookingRequest;
 use App\Models\TourOption;
 use App\Models\TourPackage;
-use DOMDocument;
-use DOMXPath;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Symfony\Component\Process\Process;
 use Tests\TestCase;
 
 final class TourAvailabilitySelectionTest extends TestCase
@@ -30,32 +27,70 @@ final class TourAvailabilitySelectionTest extends TestCase
         $this->withCookie(config('session.cookie'), Str::random(40));
     }
 
-    public function test_rendered_availability_ignores_responses_for_changed_dates(): void
+    public function test_detail_uses_the_default_option_and_only_the_latest_review_can_be_submitted(): void
     {
-        [$tour] = $this->createTour();
-        $html = $this->get('/tours/'.$tour->slug)->assertOk()->getContent();
-        $document = new DOMDocument;
-        $previous = libxml_use_internal_errors(true);
-        try {
-            $document->loadHTML($html);
-        } finally {
-            libxml_clear_errors();
-            libxml_use_internal_errors($previous);
-        }
-        $xpath = new DOMXPath($document);
-        $panel = $xpath->query('//*[@data-tour-booking-panel]')->item(0);
-        $options = $xpath->query('//*[@id="available-tour-options"]')->item(0);
-        $this->assertNotNull($panel);
-        $this->assertNotNull($options);
+        [$tour, $option] = $this->createTour();
+        $base = '/id/tours/'.$tour->slug;
+        $this->get($base)->assertOk()->assertSee('data-tour-booking-panel', false)
+            ->assertSee('tour-availability-fields', false)
+            ->assertSee('@click="participantsOpen = !participantsOpen"', false)
+            ->assertDontSee('id="available-tour-options"', false)->assertDontSee('name="tour_option_id"', false);
+        $firstDate = now()->addWeek()->toDateString();
+        $secondDate = now()->addDays(8)->toDateString();
+        $first = $this->postJson($base.'/review', [
+            ...$this->trip($firstDate), 'tour_option_id' => 999, 'starting_time' => '03:00',
+        ])->assertOk()->assertJsonPath('selection.starting_time', null);
+        $second = $this->postJson($base.'/review', $this->trip($secondDate))->assertOk()
+            ->assertJsonPath('url', $base.'?booking=details#tour-booking-panel-'.$tour->id);
 
-        $process = new Process(['node', base_path('tests/Support/tour-availability-selection.mjs')], base_path(), timeout: 15);
-        $process->setInput(json_encode([
-            'panel' => $panel->getAttribute('x-data'),
-            'options' => $options->getAttribute('x-data'),
-        ], JSON_THROW_ON_ERROR));
-        $process->run();
-        $this->assertTrue($process->isSuccessful(), $process->getErrorOutput().$process->getOutput());
-        $this->assertSame(11, json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR)['scenarios']);
+        $details = $this->get($second->json('url'))->assertOk();
+        $details->assertSee($second->json('submission_token'));
+        $details->assertSee('name="country"', false);
+        $this->from($base.'?booking=details')->post($base.'/booking-request', $this->contact($first->json('submission_token')))
+            ->assertSessionHasErrors('booking');
+        $this->assertDatabaseCount('tour_booking_requests', 0);
+
+        $payload = $this->contact($second->json('submission_token'));
+        $this->post($base.'/booking-request', [...$payload, 'pickup_address' => ''])
+            ->assertRedirect($second->json('url'))->assertSessionHasErrors('pickup_address');
+        $this->get($second->json('url'))->assertOk()->assertSee($payload['full_name']);
+
+        $receipt = $this->post($base.'/booking-request', $payload)->assertSessionDoesntHaveErrors()->assertRedirect();
+        $this->post($base.'/booking-request', $payload)->assertRedirect($receipt->headers->get('Location'));
+        $booking = TourBookingRequest::sole();
+        $this->assertSame($option->id, $booking->tour_option_id);
+        $this->assertSame($secondDate, $booking->travel_date->toDateString());
+        $this->assertNull($booking->starting_time);
+        $this->assertSame('Australia', $booking->selection_snapshot['guest_country']);
+        $this->assertSame(TourBookingRequest::STATUS_PENDING, $booking->status);
+        $this->get($receipt->headers->get('Location'))->assertOk()->assertSeeText($booking->booking_reference);
+    }
+
+    public function test_booking_request_can_be_sent_when_the_date_has_no_available_departure(): void
+    {
+        $this->travelTo(now()->setDate(2026, 10, 18)->setTime(17, 0));
+        [$tour, $option] = $this->createTour();
+        $option->schedules()->delete();
+        $base = '/tours/'.$tour->slug;
+        $this->postJson($base.'/availability', [
+            'travel_date' => '2026-10-21', 'language' => 'English', 'participants' => ['adult' => 2],
+        ])->assertOk()->assertJsonPath('available', false);
+        $response = $this->post($base.'/review', $this->trip('2026-10-21'))->assertStatus(303);
+        $this->get($response->headers->get('Location'))->assertOk()->assertSeeText('Newman will confirm your trip after receiving your request.');
+        $submission = session('tour_review_selection.submission_token');
+        $this->assertNull(session('tour_review_selection.selection.starting_time'));
+
+        $receipt = $this->post($base.'/booking-request', $this->contact($submission))
+            ->assertSessionDoesntHaveErrors()->assertRedirect()->headers->get('Location');
+        $booking = TourBookingRequest::sole();
+        $this->assertNull($booking->starting_time);
+        $this->assertTrue($booking->hasFlexiblePickup());
+        $this->get($receipt)->assertOk()->assertSeeText('Newman will confirm the pickup time');
+        $this->withSession(['admin_logged_in' => true])->patch(route('admin.tour-booking-requests.status.update', $booking), [
+            'status' => 'confirmed', 'pickup_time' => '08:30',
+        ])->assertSessionDoesntHaveErrors()->assertRedirect();
+        $this->assertSame('08:30', $booking->refresh()->pickupTimeLabel());
+        $this->assertSame('confirmed', $booking->status);
     }
 
     #[DataProvider('bookingDates')]
@@ -99,6 +134,23 @@ final class TourAvailabilitySelectionTest extends TestCase
             'Indonesian October' => ['/id', '2026-10-22'],
             'English year boundary' => ['', '2027-01-01'],
             'Indonesian year boundary' => ['/id', '2027-01-01'],
+        ];
+    }
+
+    private function trip(string $date): array
+    {
+        return [
+            'inline_booking' => 1, 'travel_date' => $date, 'language' => 'English',
+            'adults' => 2, 'children' => 0, 'infants' => 0,
+        ];
+    }
+
+    private function contact(string $token): array
+    {
+        return [
+            'inline_booking' => 1, 'submission_token' => $token, 'full_name' => 'Isolated Date Guest',
+            'whatsapp' => '+628123450000', 'email' => 'guest@example.invalid',
+            'pickup_address' => 'Synthetic Hotel Ubud', 'country' => 'Australia',
         ];
     }
 

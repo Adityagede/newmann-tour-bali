@@ -1,17 +1,23 @@
-@props([
-    'tour',
-    'preview' => false,
-])
+@props(['tour', 'preview' => false])
 
 @php
+    $panelId = 'tour-booking-panel-'.$tour['id'];
+    $parameters = $preview ? ['tourPackage' => $tour['id']] : ['slug' => $tour['slug']];
+    $tripUrl = route($preview ? 'admin.tour-packages.preview' : 'tours.detail', $parameters, absolute: false).'#'.$panelId;
+    $continueUrl = route($preview ? 'admin.tour-packages.preview.review.store' : 'tours.review.store', $parameters);
+    $bookingUrl = $preview ? null : route('tours.booking-request.store', $parameters);
 
-    
-    /*
-    |--------------------------------------------------------------------------
-    | Public promotional price
-    |--------------------------------------------------------------------------
-    */
-
+    $saved = session('tour_review_selection');
+    $review = request()->query('booking') === 'details'
+        && ($saved['inline_booking'] ?? false)
+        && (int) ($saved['tour']['id'] ?? 0) === (int) $tour['id']
+        && (bool) ($saved['is_preview'] ?? false) === $preview
+        ? \Illuminate\Support\Arr::only($saved, ['selection', 'pricing', 'submission_token'])
+        : null;
+    $selection = $review['selection'] ?? [];
+    $pricing = $review['pricing'] ?? [];
+    $languages = $tour['available_languages'];
+    $availableTypes = $tour['booking_participant_types'];
     $promotion = data_get(
         $tour,
         'promotion',
@@ -71,519 +77,26 @@
         ? $promotion['child_price']
         : ($tour['child_price'] ?? null);
 
-    /*
-    |--------------------------------------------------------------------------
-    | Tour Package V2 booking defaults
-    |--------------------------------------------------------------------------
-    */
 
-    $maxGuests = $tour['booking_max_guests']
-        ?? $tour['max_guests']
-        ?? null;
-
-    $minimumGuests = max(
-        1,
-        (int) (
-            $tour['booking_min_guests']
-            ?? $tour['min_guests']
-            ?? 1
-        )
-    );
-
-    $defaultLanguage = $tour['available_languages'][0]
-        ?? null;
-
-
-
-    $languages = $tour['available_languages']
-        ?? [];
-
-    if (!is_array($languages)) {
-        $languages = [];
-    }
-
-    $languages = collect($languages)
-        ->filter(
-            fn ($language) =>
-                is_string($language)
-                && trim($language) !== ''
-        )
-        ->map(
-            fn ($language) => trim($language)
-        )
-        ->unique(
-            fn ($language) => strtolower($language)
-        )
-        ->values()
-        ->all();
-
-    $defaultLanguage = $languages[0]
-        ?? '';
-
-    $availabilityEndpoint = $preview
-        ? route(
-            'admin.tour-packages.preview.availability',
-            [
-                'tourPackage' => $tour['id'],
-            ]
-        )
-        : route(
-            'tours.availability',
-            [
-                'slug' => $tour['slug'],
-            ]
-        );
+    $minimumGuests = $tour['booking_min_guests'] ?? 1;
+    $maxGuests = $tour['booking_max_guests'] ?? null;
+    $clientState = [
+        'review' => $review,
+        'adults' => (int) old('adults', $selection['participants']['adult'] ?? $minimumGuests),
+        'children' => (int) old('children', $selection['participants']['child'] ?? 0),
+        'infants' => (int) old('infants', $selection['participants']['infant'] ?? 0),
+        'maxGuests' => $maxGuests,
+        'error' => $review ? '' : ($errors->first() ?: session('error', '')),
+        'retryMessage' => __('We could not open the booking form. Please try again.'),
+        'tripUrl' => $tripUrl,
+    ];
 @endphp
 
-
-<aside 
-    id="tour-booking-panel-{{ $tour['id'] }}"
-    data-tour-booking-panel
-    :class="{ 'has-availability-result': !!result }"
-    x-data="{
-     endpoint: @js($availabilityEndpoint),
-       
-     csrfToken: @js(csrf_token()),
-
-    adults: {{ $minimumGuests }},
-    children: 0,
-    infants: 0,
-
-    date: '',
-    language: @js($defaultLanguage),
-    languages: @js($languages),
-
-    participantsOpen: false,
-    loading: false,
-    error: @js(session('error', '')),
-    result: null,
-    availabilityRequestId: 0,
-    availabilityController: null,
-
-    minGuests: {{ $minimumGuests }},
-
-    maxGuests: {{ $maxGuests
-        ? (int) $maxGuests
-        : 'null' }},
-
-    get totalGuests() {
-        return this.adults
-            + this.children
-            + this.infants;
-    },
-
-    get participantLabel() {
-        const adultLabel =
-            `${this.adults} ${this.adults === 1
-                ? 'adult'
-                : 'adults'}`;
-
-        const childLabel =
-            `${this.children} ${this.children === 1
-                ? 'child'
-                : 'children'}`;
-
-        const infantLabel =
-            `${this.infants} ${this.infants === 1
-                ? 'infant'
-                : 'infants'}`;
-
-        return `${adultLabel} · ${childLabel} · ${infantLabel}`;
-    },
-
-    get availableOptions() {
-        const options =
-            this.result?.availability?.options;
-
-        return Array.isArray(options)
-            ? options
-            : [];
-    },
-
-    get firstAvailableOption() {
-        return this.availableOptions[0]
-            ?? null;
-    },
-
-    get selectedPricing() {
-        return this.firstAvailableOption?.pricing
-            ?? this.result?.availability?.pricing
-            ?? this.result?.pricing
-            ?? null;
-    },
-
-    
-    get transportRecommendation() {
-    const raw =
-        this.result
-            ?.availability
-            ?.recommended_transport
-        ?? this.result
-            ?.recommended_transport
-        ?? null;
-
-    if (!raw) {
-        return null;
-    }
-
-    /*
-     * Beberapa konfigurasi service mungkin hanya
-     * mengembalikan nama kendaraan sebagai string.
-     */
-    if (typeof raw === 'string') {
-        return {
-            label: raw,
-            type: null,
-            capacity: null,
-            quantity: 1,
-            reason: null,
-            totalPassengers:
-                this.result
-                    ?.selection
-                    ?.total_participants
-                ?? this.totalGuests,
-        };
-    }
-
-    if (
-        typeof raw !== 'object'
-        || Array.isArray(raw)
-    ) {
-        return null;
-    }
-
-    return {
-        label:
-            raw.label
-            ?? raw.vehicle_label
-            ?? raw.vehicle_name
-            ?? raw.name
-            ?? raw.title
-            ?? @js(__('Recommended transport')),
-
-        type:
-            raw.vehicle_type
-            ?? raw.type
-            ?? raw.key
-            ?? raw.vehicle_key
-            ?? null,
-
-        capacity:
-            raw.capacity
-            ?? raw.passenger_capacity
-            ?? raw.max_passengers
-            ?? raw.capacity_per_vehicle
-            ?? null,
-
-        quantity:
-            raw.quantity
-            ?? raw.vehicles_required
-            ?? raw.vehicle_count
-            ?? raw.units
-            ?? 1,
-
-        reason:
-            raw.reason
-            ?? raw.explanation
-            ?? raw.message
-            ?? raw.description
-            ?? null,
-
-        totalPassengers:
-            raw.total_passengers
-            ?? raw.total_participants
-            ?? this.result
-                ?.selection
-                ?.total_participants
-            ?? this.totalGuests,
-    };
-},
-
-get hasTransportRecommendation() {
-    return Boolean(
-        this.transportRecommendation
-    );
-},
-
-get transportCapacityLabel() {
-    const transport =
-        this.transportRecommendation;
-
-    if (
-        !transport
-        || transport.capacity === null
-        || transport.capacity === undefined
-    ) {
-        return @js(__('Confirmed after request'));
-    }
-
-    const capacity =
-        Number(transport.capacity);
-
-    if (!Number.isFinite(capacity)) {
-        return transport.capacity;
-    }
-
-    const label = capacity === 1
-        ? @js(__(':count passenger per vehicle'))
-        : @js(__(':count passengers per vehicle'));
-
-    return label.replace(':count', capacity);
-},
-
-get transportQuantityLabel() {
-    const transport =
-        this.transportRecommendation;
-
-    if (!transport) {
-        return '';
-    }
-
-    const quantity =
-        Number(transport.quantity ?? 1);
-
-    if (!Number.isFinite(quantity)) {
-        return transport.quantity;
-    }
-
-    return `${quantity} ${
-        quantity === 1
-            ? 'vehicle'
-            : 'vehicles'
-    }`;
-},
-
-
-  resetResult() {
-    this.availabilityRequestId++;
-    this.availabilityController?.abort();
-    this.availabilityController = null;
-    this.loading = false;
-    this.result = null;
-    this.error = '';
-
-    window.dispatchEvent(
-        new CustomEvent(
-            'tour-availability-cleared'
-        )
-    );
-},
-
-    availabilitySelection() {
-        return {
-            travel_date: this.date,
-            language: this.language || null,
-            participants: {
-                adult: this.adults,
-                child: this.children,
-                infant: this.infants,
-            },
-        };
-    },
-
-    destroy() {
-        this.availabilityRequestId++;
-        this.availabilityController?.abort();
-    },
-
-    increase(type) {
-        if (
-            ![
-                'adults',
-                'children',
-                'infants',
-            ].includes(type)
-        ) {
-            return;
-        }
-
-        if (
-            this.maxGuests
-            && this.totalGuests >= this.maxGuests
-        ) {
-            return;
-        }
-
-        this[type]++;
-
-        this.resetResult();
-    },
-
-    decrease(type) {
-        if (
-            ![
-                'adults',
-                'children',
-                'infants',
-            ].includes(type)
-        ) {
-            return;
-        }
-
-        const minimum =
-            type === 'adults'
-                ? 1
-                : 0;
-
-        if (this[type] <= minimum) {
-            return;
-        }
-
-        this[type]--;
-
-        this.resetResult();
-    },
-
-    async checkAvailability() {
-        this.resetResult();
-
-        if (!this.date) {
-            this.error =
-                @js(__('Please select a travel date.'));
-
-            return;
-        }
-
-        if (
-            this.totalGuests < this.minGuests
-        ) {
-            this.error =
-                `This option requires at least ${this.minGuests} participants.`;
-
-            return;
-        }
-
-        if (
-            this.maxGuests
-            && this.totalGuests > this.maxGuests
-        ) {
-            this.error =
-                `This option allows a maximum of ${this.maxGuests} participants.`;
-
-            return;
-        }
-
-        if (
-            this.languages.length > 0
-            && !this.language
-        ) {
-            this.error =
-                @js(__('Please select a language.'));
-
-            return;
-        }
-
-        const requestId = this.availabilityRequestId;
-        const controller = new AbortController();
-        const requestBody = JSON.stringify(this.availabilitySelection());
-        const isCurrentRequest = () =>
-            requestId === this.availabilityRequestId
-            && requestBody === JSON.stringify(this.availabilitySelection());
-
-        this.availabilityController = controller;
-        this.loading = true;
-
-        try {
-            const response = await fetch(
-                this.endpoint,
-                {
-                    method: 'POST',
-                    signal: controller.signal,
-
-                    headers: {
-                        'Accept':
-                            'application/json',
-
-                        'Content-Type':
-                            'application/json',
-
-                        'X-CSRF-TOKEN':
-                            this.csrfToken,
-                    },
-
-                    body: requestBody,
-                }
-            );
-
-            const responseText =
-                await response.text();
-
-            // An earlier response must never restore a selection the guest changed.
-            if (!isCurrentRequest()) {
-                return;
-            }
-
-            let data = {};
-
-            try {
-                data = responseText
-                    ? JSON.parse(responseText)
-                    : {};
-            } catch (parseError) {
-                throw new Error(
-                    @js(__('The server returned an invalid response (:status).')).replace(':status', response.status)
-                );
-            }
-
-            if (!response.ok) {
-                const validationMessage =
-                    data.errors
-                        ? Object.values(
-                            data.errors
-                        ).flat()[0]
-                        : null;
-
-                throw new Error(
-                    validationMessage
-                    || data.message
-                    || @js(__('Availability could not be checked.'))
-                );
-            }
-
-            const options = Array.isArray(data?.options)
-                ? data.options
-                : [];
-
-            const firstOption = options[0] ?? null;
-
-            data.pricing = data.pricing
-                ?? firstOption?.pricing
-                ?? null;
-
-            this.result = data;
-
-        window.dispatchEvent(
-    new CustomEvent(
-        'tour-availability-updated',
-        {
-            detail: data,
-        }
-    )
-);
-
-        } catch (error) {
-            if (!isCurrentRequest() || error?.name === 'AbortError') {
-                return;
-            }
-
-            this.error =
-                error?.message
-                || @js(__('Availability could not be checked.'));
-        } finally {
-            if (requestId === this.availabilityRequestId) {
-                this.loading = false;
-                this.availabilityController = null;
-            }
-        }
-    },
-
-   
-}"
-class="scroll-mt-24 md:scroll-mt-28 lg:sticky lg:top-28"
+<aside id="{{ $panelId }}" data-tour-booking-panel
+    x-data="tourBookingPanel(@js($clientState))"
+    @pageshow.window="continuing = false; submitting = false"
+    class="scroll-mt-24 md:scroll-mt-28 lg:sticky lg:top-28"
 >
-
-
-
     <div class="overflow-hidden rounded-[22px] border border-newman-navy/10 bg-white shadow-[0_24px_70px_rgba(8,36,58,0.12)]">
         @if ($preview)
     <div class="border-b border-amber-200 bg-amber-50 px-5 py-3 text-xs font-semibold leading-5 text-amber-800 sm:px-6">
@@ -663,7 +176,11 @@ class="scroll-mt-24 md:scroll-mt-28 lg:sticky lg:top-28"
     </div>
 </div>
 
-        <div class="tour-availability-fields space-y-4 p-5 sm:p-6">
+
+        @if (($tour['active_options_count'] ?? 0) > 0)
+            <form method="POST" action="{{ $continueUrl }}" @submit.prevent="continueBooking($event)"
+                x-show="!review" @if ($review) x-cloak @endif :inert="continuing"
+                class="tour-availability-fields space-y-4 p-5 sm:p-6">
             {{-- Participants --}}
             <div class="relative">
                 <label class="text-sm font-semibold text-newman-navy">
@@ -673,6 +190,7 @@ class="scroll-mt-24 md:scroll-mt-28 lg:sticky lg:top-28"
                 <button
                     type="button"
                     @click="participantsOpen = !participantsOpen"
+                    :aria-expanded="participantsOpen.toString()"
                     class="mt-2 flex min-h-14 w-full items-center justify-between rounded-xl border border-newman-navy/10 bg-newman-sand/70 px-4 text-left text-sm font-semibold text-newman-navy transition hover:border-newman-gold/70"
                 >
                     <span x-text="$store.language.text(participantLabel)"></span>
@@ -715,6 +233,7 @@ class="scroll-mt-24 md:scroll-mt-28 lg:sticky lg:top-28"
                         </div>
                     </div>
 
+                    @if (in_array('child', $availableTypes, true))
                     <div class="my-4 h-px bg-newman-navy/10"></div>
 
                     <div class="flex items-center justify-between gap-4">
@@ -746,6 +265,9 @@ class="scroll-mt-24 md:scroll-mt-28 lg:sticky lg:top-28"
                         </div>
                     </div>
 
+                    @endif
+
+                    @if (in_array('infant', $availableTypes, true))
                     <div class="my-4 h-px bg-newman-navy/10"></div>
 
 <div class="flex items-center justify-between gap-4">
@@ -785,6 +307,8 @@ class="scroll-mt-24 md:scroll-mt-28 lg:sticky lg:top-28"
     </div>
 </div>
 
+                    @endif
+
                     @if ($maxGuests)
                         <p class="mt-4 rounded-lg bg-newman-sand px-3 py-2 text-xs leading-5 text-gray-600">
                             {{ __('Maximum') }} {{ $maxGuests }} {{ __('guests for this tour.') }}
@@ -801,266 +325,48 @@ class="scroll-mt-24 md:scroll-mt-28 lg:sticky lg:top-28"
                 </div>
             </div>
 
-            {{-- Date --}}
-            <div>
-                <label for="tour-date-{{ $tour['id'] }}" class="text-sm font-semibold text-newman-navy">
-                    {{ __('Travel date') }}
-                </label>
 
-                <input
-                    id="tour-date-{{ $tour['id'] }}"
-                    x-model="date"
-                    @input="resetResult()"
-                    @change="resetResult()"
-                    type="date"
-                    min="{{ now()->toDateString() }}"
-                    class="booking-input mt-2 min-h-14 rounded-xl border-newman-navy/10 bg-newman-sand/70"
-                >
-            </div>
-
-
-            <div>
-    <label
-        for="tour-language-{{ $tour['id'] }}"
-        class="text-sm font-semibold text-newman-navy"
-    >
-        {{ __('Language') }}
-    </label>
-
-    @if ($languages !== [])
-        <select
-            id="tour-language-{{ $tour['id'] }}"
-            x-model="language"
-            @change="resetResult()"
-            class="booking-input booking-select mt-2 min-h-14 rounded-xl border-newman-navy/10 bg-newman-sand/70"
-        >
-            @foreach ($languages as $languageOption)
-                <option value="{{ $languageOption }}">
-                    {{ \App\Http\Middleware\SetLocale::text($languageOption) }}
-                </option>
-            @endforeach
-        </select>
-    @else
-        <div class="mt-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-800">
-            {{ __('No language is configured for the active Tour Options.') }}
-        </div>
-    @endif
-</div>
-
-
-            {{-- Availability button --}}
-            <button
-                type="button"
-                @click="checkAvailability"
-                :disabled="
-                loading
-                || (
-                    languages.length > 0
-                    && !language
-                )
-            "
-                class="flex min-h-14 w-full items-center justify-center rounded-xl bg-newman-navy px-5 py-4 text-sm font-bold uppercase tracking-[0.12em] text-white transition hover:-translate-y-0.5 hover:bg-newman-blue disabled:cursor-wait disabled:opacity-60"
-            >
-                <span x-show="!loading">{{ __('Check availability') }}</span>
-                <span x-show="loading">{{ __('Checking...') }}</span>
-            </button>
-
-            <p
-                x-cloak
-                x-show="error"
-                x-text="error"
-                class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm leading-6 text-red-700"
-            ></p>
-
-            {{-- Availability result --}}
-            <div
-                x-cloak
-                x-show="result"
-                x-transition
-                class="rounded-2xl border border-newman-gold/35 bg-newman-sand/60 p-4"
-            >
-                <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-newman-gold">
-                    {{ __('Request summary') }}
-                </p>
-
-                <p class="mt-3 font-semibold text-newman-navy" x-text="result?.tour?.title"></p>
-
-                <div class="mt-3 space-y-1 text-sm leading-6 text-gray-600">
-                    <p>
-                        <span class="font-medium text-newman-navy">{{ __('Date:') }}</span>
-                        <span x-text="result?.selection?.date_label"></span>
-                    </p>
-                    <p>
-                        <span class="font-medium text-newman-navy">{{ __('Participants:') }}</span>
-                        <span x-text="$store.language.text(result?.selection?.participant_label)"></span>
-                    </p>
-
-                    <p>
-                        <span class="font-medium text-newman-navy">
-                            {{ __('Language:') }}
-                        </span>
-
-                        <span
-                            x-text="$store.language.text(result?.selection?.language || '—')"
-                        ></span>
-                    </p>
-                </div>
-
-                {{-- Transport Recommendation --}}
-<template
-    x-if="
-        result
-        && hasTransportRecommendation
-    "
->
-    <section class="mt-5 overflow-hidden rounded-2xl border border-newman-gold/35 bg-white">
-        <div class="border-b border-newman-navy/10 bg-newman-navy px-4 py-4 text-white">
-            <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-newman-gold">
-                {{ __('Transport recommendation') }}
-            </p>
-
-            <div class="mt-3 flex items-start justify-between gap-4">
                 <div>
-                    <h3
-                        class="text-lg font-semibold"
-                        x-text="$store.language.text(transportRecommendation.label)"
-                    ></h3>
-
-                    <p
-                        x-show="transportRecommendation.type"
-                        class="mt-1 text-xs uppercase tracking-[0.12em] text-white/55"
-                        x-text="$store.language.text(transportRecommendation.type)"
-                    ></p>
+                    <label for="tour-date-{{ $tour['id'] }}" class="text-sm font-semibold text-newman-navy">
+                        {{ __('Travel date') }}
+                    </label>
+                    <input id="tour-date-{{ $tour['id'] }}" x-ref="tripDate" type="date" name="travel_date" required
+                        min="{{ now()->toDateString() }}" value="{{ old('travel_date', $selection['travel_date'] ?? '') }}"
+                        @input="error = ''"
+                        class="booking-input mt-2 min-h-14 rounded-xl border-newman-navy/10 bg-newman-sand/70">
                 </div>
 
-                <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-newman-gold/40 bg-white/5 text-newman-gold">
-                    <svg
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.7"
-                        class="h-6 w-6"
-                        aria-hidden="true"
-                    >
-                        <path d="M3 13.5V10l2-5h12l2 5v3.5"/>
-                        <path d="M5 13.5h14v4H5z"/>
-                        <path d="M7 17.5v1.5M17 17.5v1.5"/>
-                        <circle cx="7.5" cy="13.5" r="1"/>
-                        <circle cx="16.5" cy="13.5" r="1"/>
-                    </svg>
-                </div>
-            </div>
-        </div>
-
-        <div class="p-4">
-            <div class="grid gap-3 sm:grid-cols-2">
-                <div class="rounded-xl bg-newman-sand/70 p-3">
-                    <p class="text-[10px] font-bold uppercase tracking-[0.14em] text-gray-400">
-                        {{ __('Capacity') }}
-                    </p>
-
-                    <p
-                        class="mt-2 text-sm font-semibold text-newman-navy"
-                        x-text="$store.language.text(transportCapacityLabel)"
-                    ></p>
+                <div>
+                    <label for="tour-language-{{ $tour['id'] }}" class="text-sm font-semibold text-newman-navy">
+                        {{ __('Language') }}
+                    </label>
+                    <select id="tour-language-{{ $tour['id'] }}" name="language" required @change="error = ''"
+                        class="booking-input booking-select mt-2 min-h-14 rounded-xl border-newman-navy/10 bg-newman-sand/70">
+                        @foreach ($languages ?: ['English', 'Indonesian'] as $language)
+                            <option value="{{ $language }}" @selected(old('language', $selection['language'] ?? null) === $language)>
+                                {{ \App\Http\Middleware\SetLocale::text($language) }}
+                            </option>
+                        @endforeach
+                    </select>
                 </div>
 
-                <div class="rounded-xl bg-newman-sand/70 p-3">
-                    <p class="text-[10px] font-bold uppercase tracking-[0.14em] text-gray-400">
-                        {{ __('Vehicles') }}
-                    </p>
+                @csrf
+                <input type="hidden" name="inline_booking" value="1">
+                @foreach (['adults', 'children', 'infants'] as $count)
+                    <input type="hidden" name="{{ $count }}" value="{{ $clientState[$count] }}" :value="{{ $count }}">
+                @endforeach
 
-                    <p
-                        class="mt-2 text-sm font-semibold text-newman-navy"
-                        x-text="$store.language.text(transportQuantityLabel)"
-                    ></p>
-                </div>
-            </div>
+                <button type="submit" :aria-busy="continuing.toString()"
+                    class="flex min-h-14 w-full items-center justify-center rounded-xl bg-newman-navy px-5 py-4 text-sm font-bold uppercase tracking-[0.12em] text-white transition hover:-translate-y-0.5 hover:bg-newman-blue">
+                    <span x-show="!continuing">{{ __('Continue') }}</span>
+                    <span x-cloak x-show="continuing">{{ __('Loading?') }}</span>
+                </button>
 
-            <div class="mt-3 rounded-xl border border-newman-gold/25 bg-newman-gold/5 p-3">
-                <p class="text-[10px] font-bold uppercase tracking-[0.14em] text-newman-gold">
-                    {{ __('Based on your group') }}
+                <p role="alert" x-ref="tripError" tabindex="-1" x-show="error"
+                    @if (!$clientState['error']) x-cloak @endif x-text="error"
+                    class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm leading-6 text-red-700">
+                    {{ $clientState['error'] }}
                 </p>
-
-                <p class="mt-2 text-sm leading-6 text-gray-600">
-                    {{ __('Recommended for') }}
-
-                    <strong
-                        class="text-newman-navy"
-                        x-text="transportRecommendation.totalPassengers"
-                    ></strong>
-
-                    <span
-                        x-text="
-                            Number(
-                                transportRecommendation.totalPassengers
-                            ) === 1
-                                ? @js(__('passenger'))
-                                : @js(__('passengers'))
-                        "
-                    ></span>.
-                </p>
-            </div>
-
-            <p
-                x-show="transportRecommendation.reason"
-                class="mt-3 text-sm leading-6 text-gray-600"
-                x-text="$store.language.text(transportRecommendation.reason)"
-            ></p>
-
-            <p class="mt-3 text-xs leading-5 text-gray-500">
-                {{ __('Adults, children, and infants all count toward transport capacity. Final vehicle allocation is confirmed with Newman before the trip.') }}
-            </p>
-
-            <p
-    x-show="!result?.available"
-    class="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 text-xs leading-5 text-amber-800"
->
-    {{ __('This transport recommendation is based on the selected group size. The selected date currently has no available Tour Option.') }}
-</p>
-        </div>
-    </section>
-</template>
-
-
-<template
-    x-if="
-        result
-        && !hasTransportRecommendation
-    "
->
-    <div class="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4">
-        <p class="text-xs font-bold uppercase tracking-[0.16em] text-amber-700">
-            {{ __('Transport confirmation') }}
-        </p>
-
-        <p class="mt-2 text-sm leading-6 text-amber-900">
-            {{ __('Transport will be confirmed manually for this participant selection.') }}
-        </p>
-    </div>
-</template>
-
-                
-
-                <template x-if="result?.pricing?.formatted_total">
-                    <div class="mt-4 border-t border-newman-navy/10 pt-4">
-                        <p class="text-xs uppercase tracking-[0.14em] text-gray-500">
-                            {{ __('Estimated total') }}
-                        </p>
-                        <p class="mt-1 text-2xl font-bold tracking-[-0.03em] text-newman-navy" x-text="result.pricing.formatted_total"></p>
-                    </div>
-                </template>
-
-                <template x-if="!result?.pricing?.formatted_total">
-                    <p class="mt-4 border-t border-newman-navy/10 pt-4 text-sm leading-6 text-gray-600">
-                        {{ __('Newman will confirm the final price for this request.') }}
-                    </p>
-                </template>
-
-
-                <p class="mt-3 text-xs leading-5 text-gray-500" x-text="result?.message"></p>
-
-            </div>
 
             {{-- Trust notes --}}
             <div class="space-y-3 border-t border-newman-navy/10 pt-5">
@@ -1074,6 +380,66 @@ class="scroll-mt-24 md:scroll-mt-28 lg:sticky lg:top-28"
                     <p>{{ __('No online payment is required at this stage.') }}</p>
                 </div>
             </div>
-        </div>
+
+            </form>
+
+            <section x-show="review" @if (!$review) x-cloak @endif
+                aria-labelledby="tour-booking-contact" class="space-y-5 p-5 sm:p-6">
+                <h3 id="tour-booking-contact" x-ref="contactHeading" tabindex="-1" class="sr-only">{{ __('Guest details') }}</h3>
+                <div class="rounded-xl bg-newman-sand/70 p-4 text-sm leading-6">
+                    <div class="flex items-start justify-between gap-3">
+                        <p class="font-semibold text-newman-navy">{{ \App\Http\Middleware\SetLocale::text($tour['title']) }}</p>
+                        <button type="button" x-cloak @click="editTrip()"
+                            class="shrink-0 text-xs font-semibold text-newman-blue underline underline-offset-2">{{ __('Edit') }}</button>
+                        <noscript><a href="{{ $tripUrl }}" class="text-xs font-semibold text-newman-blue underline">{{ __('Edit') }}</a></noscript>
+                    </div>
+                    <p class="mt-1 text-gray-600">
+                        <span x-text="review?.selection.date_label">{{ $selection['date_label'] ?? '' }}</span>
+                        ? <span x-text="$store.language.text(review?.selection.participant_label)">{{ \App\Http\Middleware\SetLocale::text($selection['participant_label'] ?? '') }}</span>
+                        ? <span x-text="$store.language.text(review?.selection.language)">{{ \App\Http\Middleware\SetLocale::text($selection['language'] ?? '') }}</span>
+                    </p>
+                    <p class="mt-1 font-semibold text-newman-navy">
+                        {{ __('Estimated total') }}
+                        <span x-text="review && $store.currency.format(review.pricing.estimated_total, review.pricing.currency + ' ' + review.pricing.estimated_total.toLocaleString('id-ID'), review.pricing.currency)">
+                            @if ($pricing){{ $pricing['currency'].' '.number_format($pricing['estimated_total'], 0, ',', '.') }}@endif
+                        </span>
+                    </p>
+                </div>
+
+                @if ($review && $errors->any())
+                    <ul role="alert" class="list-inside list-disc rounded-xl bg-red-50 p-3 text-sm text-red-800">
+                        @foreach ($errors->all() as $message)
+                            <li>{{ $message }}</li>
+                        @endforeach
+                    </ul>
+                @endif
+
+                <form method="POST" action="{{ $bookingUrl }}" class="space-y-4"
+                    @submit="if (@js($preview) || submitting) { $event.preventDefault() } else { submitting = true }">
+                    @csrf
+                    <input type="hidden" name="inline_booking" value="1">
+                    <input type="hidden" name="submission_token"
+                        value="{{ $review['submission_token'] ?? '' }}" :value="review?.submission_token ?? ''">
+                    <x-tour-booking-contact-fields />
+
+                    @if ($preview)
+                        <p class="text-sm text-gray-600">{{ __('Admin Preview does not create a real Booking Request.') }}</p>
+                    @else
+                        <button type="submit" :disabled="submitting" :aria-busy="submitting.toString()"
+                            class="flex min-h-14 w-full items-center justify-center rounded-xl bg-newman-navy px-5 py-4 text-sm font-bold uppercase tracking-[0.12em] text-white transition hover:bg-newman-blue disabled:opacity-60">
+                            {{ __('Send booking request') }}
+                        </button>
+                        <p class="text-xs leading-5 text-gray-600">{{ __('Newman will confirm your trip after receiving your request.') }}</p>
+                    @endif
+                </form>
+            </section>
+        @else
+            <div class="space-y-3 p-5 sm:p-6">
+                <p class="text-sm text-gray-600">{{ __('This tour is not accepting booking requests right now.') }}</p>
+                <a href="{{ route('custom-trip.create') }}" class="text-sm font-semibold text-newman-blue underline">
+                    {{ __('Request a custom trip') }}
+                </a>
+            </div>
+        @endif
     </div>
 </aside>

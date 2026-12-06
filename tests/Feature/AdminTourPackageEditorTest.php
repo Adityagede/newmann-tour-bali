@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Models\TourOption;
 use App\Models\TourPackage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Js;
 use Tests\TestCase;
 
 class AdminTourPackageEditorTest extends TestCase
@@ -39,9 +38,9 @@ class AdminTourPackageEditorTest extends TestCase
         $submit->assertRedirect($gallery);
         $this->assertSame('draft', $tour->status);
         $this->get($gallery)->assertOk()->assertSee('aria-label="Tour package editor"', false);
-        $previewAvailability = route('admin.tour-packages.preview.availability', $tour);
         $this->get(route('admin.tour-packages.preview', $tour))->assertOk()
-            ->assertSee(Js::from($previewAvailability)->toHtml(), false);
+            ->assertSee('data-tour-booking-panel', false)
+            ->assertDontSee('id="available-tour-options"', false);
         $this->get($resume)->assertRedirect(route('admin.tour-packages.edit', $tour).'#category');
 
         $tour->update($this->packageDetails());

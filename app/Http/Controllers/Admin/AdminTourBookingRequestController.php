@@ -277,6 +277,9 @@ final class AdminTourBookingRequestController extends Controller
                 'string',
                 Rule::in(TourBookingRequest::STATUSES),
             ],
+            'pickup_time' => [
+                Rule::excludeIf(! $tourBookingRequest->hasFlexiblePickup()), 'nullable', 'date_format:H:i',
+            ],
         ]);
 
         $oldStatus =
@@ -284,8 +287,10 @@ final class AdminTourBookingRequestController extends Controller
 
         $newStatus =
             $validated['status'];
+        $pickupTime = $validated['pickup_time'] ?? null;
+        $pickupChanged = $pickupTime !== null && $pickupTime !== $tourBookingRequest->pickupTimeLabel();
 
-        if ($oldStatus === $newStatus) {
+        if ($oldStatus === $newStatus && ! $pickupChanged) {
             return back()->with(
                 'success',
                 'Tour Booking Request status is already '
@@ -296,15 +301,13 @@ final class AdminTourBookingRequestController extends Controller
 
         $tourBookingRequest->update([
             'status' => $newStatus,
+            ...($pickupChanged ? ['starting_time' => $pickupTime] : []),
         ]);
 
-        $message = 'Tour Booking Request '
-            . $tourBookingRequest->booking_reference
-            . ' updated from '
-            . ucfirst($oldStatus)
-            . ' to '
-            . ucfirst($newStatus)
-            . '.';
+        $message = $oldStatus === $newStatus
+            ? 'Pickup time updated.'
+            : 'Tour Booking Request '.$tourBookingRequest->booking_reference
+                .' updated from '.ucfirst($oldStatus).' to '.ucfirst($newStatus).'.';
 
         if ($newStatus === TourBookingRequest::STATUS_COMPLETED) {
             $message .= ' The verified rating link is ready below; send it to the guest when appropriate.';

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 final class ReviewTourSelectionRequest extends FormRequest
 {
@@ -50,7 +51,10 @@ final class ReviewTourSelectionRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'inline_booking' => ['sometimes', 'boolean'],
+
             'tour_option_id' => [
+                Rule::excludeIf(fn () => $this->boolean('inline_booking')),
                 'required',
                 'integer',
                 'exists:tour_options,id',
@@ -63,6 +67,7 @@ final class ReviewTourSelectionRequest extends FormRequest
             ],
 
             'starting_time' => [
+                Rule::excludeIf(fn () => $this->boolean('inline_booking')),
                 'required',
                 'date_format:H:i',
             ],

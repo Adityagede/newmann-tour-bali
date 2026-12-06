@@ -272,11 +272,7 @@
                             </p>
 
                             <p class="mt-1 text-sm text-gray-500">
-                                {{ substr(
-                                    (string) $item->starting_time,
-                                    0,
-                                    5
-                                ) }}
+                                {{ $item->pickupTimeLabel() }}
                                 ·
                                 {{ $item->language }}
                             </p>

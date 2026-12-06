@@ -259,7 +259,7 @@
                 href="{{ $detailUrl }}"
                 class="tour-experience-cta mt-auto flex min-h-12 w-full items-center justify-center rounded-lg bg-newman-navy px-5 py-3 text-center text-sm font-semibold text-white transition duration-200 hover:bg-newman-blue focus:outline-none focus:ring-2 focus:ring-newman-gold focus:ring-offset-2"
             >
-                {{ __('Check availability') }}
+                {{ __('View tour') }}
             </a>
         </div>
     </div>

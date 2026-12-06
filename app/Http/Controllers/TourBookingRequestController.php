@@ -11,6 +11,7 @@ use App\Models\TourPackage;
 use App\Services\BookingNotificationDispatcher;
 use App\Services\TourAvailabilityService;
 use App\Services\TourPricingService;
+use App\Services\VehicleRecommendationService;
 use App\Support\BookingAnalytics;
 use App\Support\BookingSubmission;
 use Carbon\Carbon;
@@ -31,6 +32,7 @@ final class TourBookingRequestController extends Controller
         private readonly TourPricingService $pricingService,
         private readonly BookingSubmission $submissions,
         private readonly BookingNotificationDispatcher $notifications,
+        private readonly VehicleRecommendationService $vehicleRecommendations,
     ) {
     }
 
@@ -69,6 +71,15 @@ final class TourBookingRequestController extends Controller
                     'error',
                     __('Please select an available Tour Option before sending a Booking Request.')
                 );
+        }
+
+        $inline = (bool) ($review['inline_booking'] ?? false);
+        if ($inline !== $request->boolean('inline_booking')
+            || ($inline && (! is_string($review['submission_token'] ?? null)
+                || ! hash_equals($review['submission_token'], (string) $request->validated('submission_token'))))) {
+            return redirect()->to($request->getRedirectUrl())->withInput()->withErrors([
+                'booking' => __('The trip details have changed. Please review them before sending.'),
+            ]);
         }
 
         $tourPackage = TourPackage::query()
@@ -147,10 +158,7 @@ final class TourBookingRequestController extends Controller
             ?? ''
         );
 
-        $startingTime = (string) (
-            $selection['starting_time']
-            ?? ''
-        );
+        $startingTime = $inline ? null : (string) ($selection['starting_time'] ?? '');
 
         $language = (string) (
             $selection['language']
@@ -184,63 +192,61 @@ final class TourBookingRequestController extends Controller
             ->first();
 
         if (!$tourOption) {
-            return back()
+            return redirect()->to($request->getRedirectUrl())
                 ->withInput()
                 ->withErrors([
                     'booking' =>
-                        __('The selected Tour Option is no longer active.'),
+                            $inline
+                                ? __('This tour is not accepting booking requests right now.')
+                                : __('The selected Tour Option is no longer active.'),
                 ]);
         }
 
         try {
-            /*
-             * Availability dan harga selalu dihitung ulang.
-             * Snapshot browser/session tidak dipercaya
-             * sebagai nilai final.
-             */
-            $availability =
-                $this->availabilityService
-                    ->check(
-                        $tourPackage,
-                        $travelDate,
-                        $participants,
-                        $language
+            if ($inline) {
+                $transportRecommendation = $this->vehicleRecommendations->recommend($participants);
+            } else {
+                $availability =
+                    $this->availabilityService
+                        ->check(
+                            $tourPackage,
+                            $travelDate,
+                            $participants,
+                            $language
+                        );
+
+                $matchedOption =
+                    $this->findAvailableOption(
+                        $availability,
+                        $tourOption->id
                     );
 
-            $matchedOption =
-                $this->findAvailableOption(
-                    $availability,
-                    $tourOption->id
-                );
+                if ($matchedOption === null) {
+                    return redirect()->to($request->getRedirectUrl())
+                        ->withInput()
+                        ->withErrors([
+                            'booking' =>
+                                __('This Tour Option is no longer available for the selected date.'),
+                        ]);
+                }
 
-            if ($matchedOption === null) {
-                return back()
-                    ->withInput()
-                    ->withErrors([
-                        'booking' =>
-                            __('This Tour Option is no longer available for the selected date.'),
-                    ]);
-            }
+                $availableTimes =
+                    $this->extractStartingTimes(
+                        $matchedOption
+                    );
 
-            $availableTimes =
-                $this->extractStartingTimes(
-                    $matchedOption
-                );
+                if (
+                    ! in_array($startingTime, $availableTimes, true)
+                ) {
+                    return redirect()->to($request->getRedirectUrl())
+                        ->withInput()
+                        ->withErrors([
+                            'booking' =>
+                                __('The selected starting time is no longer available.'),
+                        ]);
+                }
 
-            if (
-                $availableTimes !== []
-                && !in_array(
-                    $startingTime,
-                    $availableTimes,
-                    true
-                )
-            ) {
-                return back()
-                    ->withInput()
-                    ->withErrors([
-                        'booking' =>
-                            __('The selected starting time is no longer available.'),
-                    ]);
+                $transportRecommendation = $availability['recommended_transport'] ?? null;
             }
 
             $travelMoment =
@@ -249,6 +255,12 @@ final class TourBookingRequestController extends Controller
                     $travelDate,
                     config('app.timezone')
                 )->startOfDay();
+
+            if ($travelMoment->lt(today(config('app.timezone')))) {
+                return redirect()->to($request->getRedirectUrl())->withInput()->withErrors([
+                    'booking' => __('The selected date cannot be in the past.'),
+                ]);
+            }
 
             $pricing =
                 $this->pricingService
@@ -264,11 +276,12 @@ final class TourBookingRequestController extends Controller
                     $tourPackage,
                     $tourOption,
                     $selection,
+                    $inline,
                     $participants,
                     $travelDate,
                     $startingTime,
                     $language,
-                    $availability,
+                    $transportRecommendation,
                     $pricing,
                     $submissionKey,
                     $submissionHash,
@@ -506,6 +519,9 @@ final class TourBookingRequestController extends Controller
                                 'starting_time' =>
                                     $startingTime,
 
+                                'flexible_pickup' => $inline,
+                                'guest_country' => $request->validated('country'),
+
                                 'language' =>
                                     $language,
 
@@ -519,11 +535,7 @@ final class TourBookingRequestController extends Controller
                                     ?? null,
                             ],
 
-                            'transport_snapshot' =>
-                                $availability[
-                                    'recommended_transport'
-                                ]
-                                ?? null,
+                            'transport_snapshot' => $transportRecommendation,
 
                             'pricing_snapshot' =>
                                 $pricing,
@@ -548,13 +560,13 @@ final class TourBookingRequestController extends Controller
             }
             report($exception);
 
-            return back()->withInput()->withErrors([
+            return redirect()->to($request->getRedirectUrl())->withInput()->withErrors([
                 'booking' => __('The Booking Request could not be submitted. Please check the selected trip details and try again.'),
             ]);
         } catch (Throwable $exception) {
             report($exception);
 
-            return back()
+            return redirect()->to($request->getRedirectUrl())
                 ->withInput()
                 ->withErrors([
                     'booking' =>

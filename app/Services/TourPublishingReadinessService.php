@@ -561,9 +561,10 @@ final class TourPublishingReadinessService
         $this->addCheck(
             $checks,
             'active_schedule',
-            'Active future schedule',
+            'Fixed departure schedule',
             $futureSchedules->isNotEmpty(),
-            'Add at least one active schedule that has not expired.'
+            'Add a future departure only if you use a fixed-time schedule.',
+            severity: 'warning'
         );
 
         $includedRequirementPassed =
